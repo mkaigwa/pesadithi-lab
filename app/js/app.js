@@ -146,7 +146,9 @@
     $('#fileName').innerHTML = (isImg(f) && FILES.length > 1 ? 'Chosen: <b>' + FILES.length + ' screenshots</b>' : 'Chosen: <b>' + esc(f.name) + '</b> (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)') + ' · <button type="button" class="linkbtn" id="rmFile">Remove</button>';
     if (isImg(f)) { status('Screenshots are read on this device, never uploaded. Press "Read my data". The first time takes a little longer while the text reader loads.'); }
     $('#rmFile').addEventListener('click', () => { FILE = null; $('#file').value = ''; S.lastInput = $('#paste').value.trim() ? 'paste' : null; $('#fileName').textContent = 'PDF statement, screenshots of your SMS, or a JSON, XML, CSV or TXT export. Up to 25 MB.'; });
-    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { $('#pwField').hidden = false; P.preloadPdf().catch(() => {}); status('Now type the password from the M-PESA SMS, then press "Read my data".'); $('#pw').focus(); }
+    f.pdPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    if (!f.pdPdf && !isImg(f)) f.slice(0, 1024).text().then((h) => { if (FILE === f && h.includes('%PDF-')) { f.pdPdf = true; $('#pwField').hidden = false; P.preloadPdf().catch(() => {}); status('Now type the password from the M-PESA SMS, then press "Read my data".'); } }).catch(() => {});
+    if (f.pdPdf) { $('#pwField').hidden = false; P.preloadPdf().catch(() => {}); status('Now type the password from the M-PESA SMS, then press "Read my data".'); $('#pw').focus(); }
     else status('');
   }
   $('#btnSample').addEventListener('click', async () => {
@@ -166,7 +168,8 @@
     S.busy = true; $('#found').hidden = true; const btn = $('#btnRead'); btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Reading…'; status('Reading your data on this device…');
     try {
       let r;
-      if (useFile && (/\.pdf$/i.test(FILE.name) || FILE.type === 'application/pdf')) {
+      if (useFile && !FILE.pdPdf && !isImg(FILE)) { try { FILE.pdPdf = (await FILE.slice(0, 1024).text()).includes('%PDF-'); } catch (e) { /* treat as not a PDF */ } }
+      if (useFile && (FILE.pdPdf || /\.pdf$/i.test(FILE.name) || FILE.type === 'application/pdf')) {
         const pw = $('#pw').value.trim();
         try { r = await P.fromPdf(await FILE.arrayBuffer(), pw); }
         catch (e) {
@@ -177,7 +180,7 @@
             $('#pwField').hidden = false; $('#pw').focus(); return;
           }
           if (e && e.pdLoad) { status('The PDF reader didn\'t load. Connect to the internet, reload the page once, then try again. Your file stays on this device either way.', 'err'); return; }
-          status('We couldn\'t open that PDF. Is it an M-PESA statement? Try downloading it again from your email.', 'err'); return;
+          console.error(e); status('We couldn\'t open that PDF. Is it an M-PESA statement? Try downloading it again from your email. (Error: ' + ((e && (e.name || e.message)) || 'unknown') + ')', 'err'); return;
         }
         if (!r.txs.length) { status('The PDF opened, but we found no M-PESA transactions in it. Scanned images and other banks\' statements won\'t work here.', 'err'); return; }
       } else {

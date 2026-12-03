@@ -138,13 +138,16 @@
   /* ---------- M-PESA statement (PDF text or CSV) ---------- */
   P.mpesaStatementText = function (text) {
     const t = text.replace(/\s+/g, ' ');
-    const re = /([A-Z0-9]{10}) (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (.*?) (COMPLETED|FAILED|Completed|Failed|PENDING) (-?[\d,]+\.\d\d) (-?[\d,]+\.\d\d) (-?[\d,]+\.\d\d)((?: (?![A-Z0-9]{10} \d{4}-)[^\s]+){0,4})/g;
+    const re = /([A-Z0-9]{10}) (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (.*?) (COMPLETED|FAILED|Completed|Failed|PENDING|Pending) (-?[\d,]+\.\d\d) (?:(-?[\d,]+\.\d\d) )?(-?[\d,]+\.\d\d)((?: (?![A-Z0-9]{10} \d{4}-)[^\s]+){0,4})/g;
     const rows = []; let m;
     while ((m = re.exec(t))) {
       let tail = (m[8] || '').trim();
       // Cut page headers and footers that pdf text extraction glues onto a wrapped detail line
       tail = tail.replace(/\s*(?:\bM-?PESA\b|\bSTATEMENT\b|Customer Name|Mobile Number|Statement Period|\bPage\s+\d|Receipt No|Completion Time|Disclaimer).*$/i, '').trim();
-      rows.push({ receipt: m[1], time: m[2], details: (m[3] + (tail && !/\d{4}-/.test(tail) && tail.length < 30 ? (tail.length <= 4 ? '' : ' ') + tail : '')).trim(), status: m[4].toUpperCase(), paidIn: num(m[5]), withdrawn: Math.abs(num(m[6])), balance: num(m[7]) });
+      rows.push({ receipt: m[1], time: m[2], details: (m[3] + (tail && !/\d{4}-/.test(tail) && tail.length < 30 ? (tail.length <= 4 ? '' : ' ') + tail : '')).trim(), status: m[4].toUpperCase(), ...(m[6] !== undefined
+        ? { paidIn: num(m[5]), withdrawn: Math.abs(num(m[6])) } // older layout: Paid In and Withdrawn columns
+        : num(m[5]) < 0 ? { paidIn: 0, withdrawn: Math.abs(num(m[5])) } : { paidIn: num(m[5]), withdrawn: 0 }), // 2026 layout: one signed amount
+        balance: num(m[7]) });
     }
     return P.mpesaStatementRows(rows);
   };
@@ -169,7 +172,7 @@
       if (/OD Loan Repayment|Overdraw|Fuliza.*Repay/i.test(d)) return txs.push({ ...base, type: 'credit_repay', dir: 'none', party: 'Fuliza' });
       if (/M-?Shwari Loan|KCB M-?PESA Loan|Loan Disbursement/i.test(d)) return txs.push({ ...base, type: dir === 'in' ? 'loan_in' : 'loan_repay', dir: 'none', party: /KCB/i.test(d) ? 'KCB M-PESA' : 'M-Shwari', cleared: true });
       if (/M-?Shwari (Withdraw|Deposit)|Lock Savings|Ziidi|MMF/i.test(d)) return txs.push({ ...base, type: dir === 'in' ? 'savings_in' : 'savings_out', dir: 'none', party: 'Savings' });
-      if (/Airtime/i.test(d)) return txs.push({ ...base, type: 'airtime', party: 'Airtime', dir });
+      if (/Airtime|Bundle Purchase/i.test(d)) return txs.push({ ...base, type: 'airtime', party: /Bundle/i.test(d) ? 'Data bundles' : 'Airtime', dir });
       if (/Withdrawal At Agent|Agent Withdrawal|Withdraw/i.test(d)) return txs.push({ ...base, type: 'withdraw', dir: 'out', party: party(d) });
       if (/Funds received from|Business Payment from|Received from|Deposit of Funds|Promotion Payment|Reversal/i.test(d) && dir === 'in') return txs.push({ ...base, type: /Reversal/i.test(d) ? 'reversal' : 'received', dir: /Reversal/i.test(d) ? 'none' : 'in', party: /Business Payment from \d+ - (.+?)(?: via| Original|$)/i.test(d) ? d.match(/Business Payment from \d+ - (.+?)(?: via| Original|$)/i)[1] : party(d), person: hasPhone(d) || /Funds received from 2547/i.test(d) });
       if (/Pay Bill/i.test(d)) { const acc = d.match(/Acc\.?\s*(.+)$/i); return txs.push({ ...base, type: 'paybill', dir: 'out', party: party(d), account: acc ? acc[1] : null }); }
