@@ -939,7 +939,7 @@ ${json}${a.share === 'sms' ? '\n\nMY MONEY MESSAGES:\n[Paste them here]' : ''}`;
     s.push({ k: 'The price', cls: 'out', v: F(A.feesTotal), t: 'in fees and charges.', dd: A.avoidableTotal ? `${F(A.avoidableTotal)} of it was avoidable.` : '' });
     const tip = A.loans.some((l) => l.rollover || l.cashbackMissed) ? { v: 'Repay by day 10', t: d3.sum(A.loans, (l) => l.rollover) ? 'Avoid late penalties and earn the early-repayment refund.' : 'Earn back part of the loan fee with the early-repayment refund.' } : A.hasCredit && A.lowDay ? { v: `Move money to the ${ord(Math.max(1, A.lowDay.day - 2))}`, t: `Close the gap before ${cn} has to.` } : { v: 'Sort your people', t: 'See what the money you send really is.' };
     s.push({ k: 'Try this', v: tip.v, t: tip.t, dd: '', small: true });
-    s.push({ k: 'Pesadithi Lab', v: 'Read your own', t: 'Free, open source, and your data stays on your device.', dd: 'Made by Mark Kaigwa · mark.co.ke', url: 'pesa.mark.co.ke' });
+    s.push({ k: 'Pesadithi Lab', v: 'Make your own', t: 'Free, open source, and your data stays on your device.', dd: 'Made by Mark Kaigwa · mark.co.ke', url: 'pesa.mark.co.ke' });
     return s;
   }
   function miniViz(kind) {
