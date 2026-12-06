@@ -1342,3 +1342,6 @@ html[data-theme="dark"] .mv { background: linear-gradient(180deg, #1a1d20, #1618
 html[data-theme="dark"] .ai .lm { color: var(--ink); }
 html[data-theme="dark"] input, html[data-theme="dark"] textarea, html[data-theme="dark"] select { background: #16181b; color: var(--ink); border-color: var(--ctl); }
 /* DARK:END */
+
+/* Story mode: money figures never wrap while they count up (avoids a mid-count line jump) */
+.sm .slide .sv.money { white-space: nowrap; }
