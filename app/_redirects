@@ -1,0 +1,6 @@
+# Channel entry points: same page, separate paths, so visits can be counted by source.
+# 200 = served in place (no redirect), relative paths keep working.
+/x        /   200
+/in       /   200
+/wa       /   200
+/wrapped  /   200
