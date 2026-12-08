@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pesadithi: the story of your mobile money</title>
 <meta name="description" content="Turn your M-PESA statement or money SMS into a story about timing: when money arrives, how fast it goes, when you borrow and what it costs. Runs in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob: data:; form-action 'self'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mkaigwa.goatcounter.com; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob: data: https://mkaigwa.goatcounter.com; form-action 'self'; base-uri 'self'">
 <link rel="canonical" href="https://pesa.mark.co.ke/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pesadithi, from Mark's Lab">
@@ -200,7 +200,7 @@
         </div>
         <div class="faq">
           <h3 class="sec-h3">Questions people ask first</h3>
-          <details open><summary>Does my data leave my phone or laptop?</summary><p>No. The page reads your file inside your browser. There is no server that could receive it, no account and no analytics. Close the tab and it's gone.</p></details>
+          <details open><summary>Does my data leave my phone or laptop?</summary><p>No. The page reads your file inside your browser. There is no server that could receive it and no account. We count anonymous steps, like "story made", to see if the tool works for people; never your amounts, names or messages. Close the tab and it's gone.</p></details>
           <details><summary>Will Safaricom, my bank or my employer know?</summary><p>No. Pesadithi never contacts anyone. It reads the SMS and statements you already have. It isn't made by or linked to any wallet or bank.</p></details>
           <details><summary>Why should I trust a stranger's website?</summary><p>You shouldn't have to. Every line is open source on GitHub, the page blocks itself from sending data anywhere, and you can run the offline test above. It's made by <a href="https://mark.co.ke" rel="noopener">Mark Kaigwa</a>, in public.</p></details>
           <details><summary>Is the PDF password my M-PESA PIN?</summary><p>Never. Statements are locked with a one-off code sent by SMS. Nothing here will ever ask for your PIN. If anything does, close it.</p></details>
@@ -572,6 +572,7 @@
 </div>
 
 <script src="vendor/d3.min.js" defer></script>
+<script src="js/mk.js" defer></script>
 <script src="js/track.js" defer></script>
 <script src="js/merchants.js" defer></script>
 <script src="js/parse.js" defer></script>

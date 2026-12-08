@@ -174,31 +174,31 @@
         try { r = await P.fromPdf(await FILE.arrayBuffer(), pw); }
         catch (e) {
           if (token !== S.token) return;
-          if (e && e.name === 'PasswordException') {
+          if (e && e.name === 'PasswordException') { window.pdTrack && pdTrack('Read failed', { why: e.code === 2 ? 'wrong password' : 'password needed' });
             S.pwFails += e.code === 2 ? 1 : 0;
             status(e.code === 2 ? 'That password didn\'t open the PDF. Use the code from the SMS that came with this statement (not your M-PESA PIN).' + (S.pwFails >= 3 ? ' Still stuck? Each new request makes a new PDF and a new code, so match the newest SMS to the newest email.' : '') : 'This PDF is locked. Type the password from the M-PESA SMS, then press "Read my data".', 'err');
             $('#pwField').hidden = false; $('#pw').focus(); return;
           }
-          if (e && e.pdLoad) { status('The PDF reader didn\'t load. Connect to the internet, reload the page once, then try again. Your file stays on this device either way.', 'err'); return; }
-          console.error(e); status('We couldn\'t open that PDF. Is it an M-PESA statement? Try downloading it again from your email. (Error: ' + ((e && (e.name || e.message)) || 'unknown') + ')', 'err'); return;
+          if (e && e.pdLoad) { window.pdTrack && pdTrack('Read failed', { why: 'pdf reader load' }); status('The PDF reader didn\'t load. Connect to the internet, reload the page once, then try again. Your file stays on this device either way.', 'err'); return; }
+          console.error(e); window.pdTrack && pdTrack('Read failed', { why: 'pdf open', err: (e && e.name) || 'unknown' }); status('We couldn\'t open that PDF. Is it an M-PESA statement? Try downloading it again from your email. (Error: ' + ((e && (e.name || e.message)) || 'unknown') + ')', 'err'); return;
         }
-        if (!r.txs.length) { status('The PDF opened, but we found no M-PESA transactions in it. Scanned images and other banks\' statements won\'t work here.', 'err'); return; }
+        if (!r.txs.length) { window.pdTrack && pdTrack('Read failed', { why: 'pdf no transactions' }); status('The PDF opened, but we found no M-PESA transactions in it. Scanned images and other banks\' statements won\'t work here.', 'err'); return; }
       } else {
         let text = pasted;
         if (useFile && isImg(FILE)) {
           text = await ocrImages(FILES.length ? FILES : [FILE], (m) => { if (token === S.token) status(m); });
           if (token !== S.token) return;
         } else if (useFile) {
-          if (!/\.(json|xml|txt|csv)$/i.test(FILE.name) && !/json|xml|text|csv/.test(FILE.type)) { status('This file type isn\'t supported. Use a PDF statement, screenshots of your SMS, a .json or .xml export, or paste the messages.', 'err'); return; }
+          if (!/\.(json|xml|txt|csv)$/i.test(FILE.name) && !/json|xml|text|csv/.test(FILE.type)) { window.pdTrack && pdTrack('Read failed', { why: 'file type' }); status('This file type isn\'t supported. Use a PDF statement, screenshots of your SMS, a .json or .xml export, or paste the messages.', 'err'); return; }
           text = await FILE.text();
         }
         r = P.fromMessages(text, useFile ? FILE.name : 'pasted');
-        if (!r.txs.length) { status(r.messages ? `We looked at ${pl(r.messages, 'block')} of text, but none looked like mobile money transactions. Copy money messages, not chats.` : 'We couldn\'t find any messages in that. Check the file or what you pasted.', 'err'); if (r.skipped.length) showSkipped(r.skipped); return; }
+        if (!r.txs.length) { window.pdTrack && pdTrack('Read failed', { why: r.messages ? 'sms none matched' : 'sms empty' }); status(r.messages ? `We looked at ${pl(r.messages, 'block')} of text, but none looked like mobile money transactions. Copy money messages, not chats.` : 'We couldn\'t find any messages in that. Check the file or what you pasted.', 'err'); if (r.skipped.length) showSkipped(r.skipped); return; }
       }
       if (token !== S.token) return;
       S.demo = false; loaded(r);
     } catch (e) {
-      console.error(e); if (token === S.token) status('Something went wrong while reading. Nothing was sent anywhere. Try again, or use a different source.', 'err');
+      console.error(e); window.pdTrack && pdTrack('Read failed', { why: 'other', err: (e && e.name) || 'unknown' }); if (token === S.token) status('Something went wrong while reading. Nothing was sent anywhere. Try again, or use a different source.', 'err');
     } finally { S.busy = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Read my data'; }
   }
   /* Screenshots: read the text on this device with Tesseract (loaded only when needed, from this site) */
