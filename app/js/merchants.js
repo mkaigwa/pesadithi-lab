@@ -61,5 +61,8 @@
     if (person) return { category: C.people, note: 'A person. Sort these in the game to see what they really are.' };
     return { category: C.other, note: '' };
   }
-  window.PDMerchants = { lookup, categories: C, OWN_MONEY: [C.banks, C.savings] };
+  // People sorted into these areas are saving, not spending: a chama counts as savings by default.
+  // To count a chama as spending, the user adds their own category in the sorting step.
+  const SAVINGS_AREAS = ['Chama or savings group', 'Savings group or chama'];
+  window.PDMerchants = { lookup, categories: C, OWN_MONEY: [C.banks, C.savings], SAVINGS_AREAS };
 })();

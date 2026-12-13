@@ -124,3 +124,35 @@ test('analyse does not change the transactions it is given', () => {
   AN.analyse(tx, {});
   assert.equal(JSON.stringify(tx), before);
 });
+
+test('a chama counts as savings by default, not spending', () => {
+  const { merchants: M } = load();
+  assert.ok(M.SAVINGS_AREAS.includes('Chama or savings group'), 'people sorted into the chama area are saving');
+  const st = [
+    'TAA0000001 2026-01-02 09:00:00 Funds received from 254712345678 - JANE DOE COMPLETED 10,000.00 10,000.00',
+    'TAA0000002 2026-01-05 10:00:00 Pay Bill to 555555 - UMOJA CHAMA Acc. 12 COMPLETED -2,000.00 8,000.00',
+  ].join('\n');
+  const a = AN.analyse(P.mpesaStatementText(st).txs, {});
+  assert.equal(a.ownOut, 2000, 'chama contribution is own money');
+  assert.equal(a.spend, 0, 'and not spending');
+});
+
+test('statement: customer money into Pochi is side-hustle income', () => {
+  const st = 'TAA0000001 2026-01-02 09:00:00 Funds received from 254711111111 - AMINA WANJIRU to Pochi la Biashara COMPLETED 1,850.00 1,850.00';
+  const a = AN.analyse(P.mpesaStatementText(st).txs, {});
+  assert.equal(a.totalIn, 1850);
+  assert.equal(a.ins[0].category, 'Side hustle (Pochi)');
+});
+
+test('statement and SMS: moving money between Pochi and M-PESA is neither income nor spending', () => {
+  const st = [
+    'TAA0000001 2026-01-02 09:00:00 Funds received from 254711111111 - AMINA WANJIRU to Pochi la Biashara COMPLETED 3,000.00 3,000.00',
+    'TAA0000002 2026-01-03 09:00:00 Pochi la Biashara to M-PESA Transfer COMPLETED 3,000.00 3,000.00',
+    'TAA0000003 2026-01-04 09:00:00 M-PESA to Pochi la Biashara Transfer COMPLETED -500.00 2,500.00',
+  ].join('\n');
+  const a = AN.analyse(P.mpesaStatementText(st).txs, {});
+  assert.equal(a.totalIn, 3000, 'counted once, when the customer paid');
+  assert.equal(a.totalOut, 0);
+  const r = P.mpesaSms(sms('TJX7G9HA2M Confirmed. Ksh3,000.00 moved from Pochi la Biashara to M-PESA on 4/10/26 at 8:05 AM. New M-PESA balance is Ksh3,000.00.'));
+  assert.equal(r.txs[0].type, 'own_transfer');
+});

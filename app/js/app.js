@@ -769,7 +769,9 @@
   function budgetRows() {
     const A = S.A; const m = A.monthsEq; const rows = {};
     if (!S.game) resetGame();
-    A.outs.forEach((t) => { if (MC.OWN_MONEY.includes(t.category)) return; let c = t.category; if (t.person) { const a = catOf(AN.norm(t.party)); c = a ? 'People: ' + a : 'People: not sorted yet'; } rows[c] = (rows[c] || 0) + t.amt; });
+    S.chamaSaved = 0;
+    A.outs.forEach((t) => { if (MC.OWN_MONEY.includes(t.category)) return; let c = t.category; if (t.person) { const a = catOf(AN.norm(t.party)); if (a && MC.SAVINGS_AREAS.includes(a)) { S.chamaSaved += t.amt; return; } c = a ? 'People: ' + a : 'People: not sorted yet'; } rows[c] = (rows[c] || 0) + t.amt; });
+    S.chamaSaved /= m;
     return Object.entries(rows).map(([c, v]) => ({ category: c, monthly: v / m })).sort((a, b) => b.monthly - a.monthly);
   }
   const BEMO = { 'Groceries & household': '🛒', 'Eating out & coffee': '☕', 'Going out': '🎶', 'Transport & fuel': '🚕', 'Car & parking': '🚗', 'Bills & utilities': '💡', 'Rent & housing': '🏠', 'Health': '🩺', 'Education': '🎓', 'Savings & investing': '🌱', 'Banks & cards': '🏦', 'Borrowing': '💳', 'Shopping': '🛍️', 'Subscriptions & entertainment': '📺', 'Giving & community': '🙏', 'Business & payroll': '💼', 'Cash': '💵', 'Airtime & data': '📶', 'Government & tax': '🏛️', 'Payment platforms': '🔗', 'Other': '📦', 'People: not sorted yet': '👥' };
@@ -789,7 +791,7 @@
     $('#bStack').setAttribute('aria-label', 'Monthly spending split: ' + seg.map((sg) => `${sg.l} ${pct(sg.v / spend)}`).join(', '));
     $('#bLegend').innerHTML = seg.map((sg) => `<span><i style="background:${sg.c}"></i>${sg.e} ${esc(sg.l)} <b>${pct(sg.v / spend)}</b></span>`).join('');
     const unsorted = rows.find((r) => r.category === 'People: not sorted yet');
-    $('#bSorted').innerHTML = unsorted ? `${F(unsorted.monthly)} a month goes to people you haven't sorted. <a href="#sort">Sort them</a> to see what it's for.` : '';
+    $('#bSorted').innerHTML = (unsorted ? `${F(unsorted.monthly)} a month goes to people you haven't sorted. <a href="#sort">Sort them</a> to see what it's for.` : '') + (S.chamaSaved > 0 ? `${unsorted ? ' ' : ''}${F(S.chamaSaved)} a month to your chama or savings group counts as savings, not spending.` : '');
     const mx = d3.max(rows, (r) => Math.max(r.monthly, S.targets[r.category] || 0)) || 1;
     $('#bList').innerHTML = rows.map((r, i) => {
       const t = S.targets[r.category];

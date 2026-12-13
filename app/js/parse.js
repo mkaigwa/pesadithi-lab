@@ -187,6 +187,13 @@
       if (/Airtime|Bundle Purchase/i.test(d)) return txs.push({ ...base, type: 'airtime', party: /Bundle/i.test(d) ? 'Data bundles' : 'Airtime', dir });
       if (/Withdrawal At Agent|Agent Withdrawal|Withdraw/i.test(d)) return txs.push({ ...base, type: 'withdraw', dir: 'out', party: party(d) });
       if (/Reversal/i.test(d)) { const ref = d.match(/\b([A-Z0-9]{10})\b/); return txs.push({ ...base, type: 'reversal', dir: 'none', moneyDir: dir, ref: ref && ref[1] !== r.receipt ? ref[1] : null, party: 'Reversal' }); }
+      // Pochi la Biashara is the person's side-business wallet. Customer money into it is side-hustle income;
+      // moves between Pochi and personal M-PESA are internal (counted once, when the money first came in).
+      if (/Pochi/i.test(d)) {
+        const fromCustomer = dir === 'in' && /Funds received from|Received from|Business Payment from|Payment from/i.test(d) && !/Pochi la Biashara to M-?PESA|from (?:your )?Pochi/i.test(d);
+        if (fromCustomer) return txs.push({ ...base, type: 'received', dir: 'in', party: party(d.replace(/\s+(?:to|into|in) (?:your )?Pochi(?: la Biashara)?.*$/i, '')), person: hasPhone(d), pochi: true });
+        return txs.push({ ...base, type: 'own_transfer', dir: 'none', party: 'Pochi la Biashara' });
+      }
       if (/Funds received from|Business Payment from|Received from|Deposit of Funds|Promotion Payment|Reversal/i.test(d) && dir === 'in') return txs.push({ ...base, type: /Reversal/i.test(d) ? 'reversal' : 'received', dir: /Reversal/i.test(d) ? 'none' : 'in', party: /Business Payment from \d+ - (.+?)(?: via| Original|$)/i.test(d) ? d.match(/Business Payment from \d+ - (.+?)(?: via| Original|$)/i)[1] : party(d), person: hasPhone(d) || /Funds received from 2547/i.test(d) });
       if (/Pay Bill/i.test(d)) { const acc = d.match(/Acc\.?\s*(.+)$/i); return txs.push({ ...base, type: 'paybill', dir: 'out', party: party(d), account: acc ? acc[1] : null }); }
       if (/Merchant Payment|Buy Goods|Till/i.test(d)) return txs.push({ ...base, type: 'till', dir: 'out', party: party(d) });
