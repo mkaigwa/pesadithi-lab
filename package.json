@@ -1,0 +1,9 @@
+{
+  "name": "pesadithi-lab",
+  "private": true,
+  "description": "Tests for Pesadithi. The app itself has no build step and no dependencies.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}

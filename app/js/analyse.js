@@ -10,7 +10,7 @@
 
   function analyse(all, opts) {
     opts = opts || {};
-    const txs = all.filter((t) => !t.reversed && (!opts.start || t.ts >= opts.start) && (!opts.end || t.ts <= opts.end + 'T23:59:59')).sort((a, b) => (a.ts < b.ts ? -1 : 1));
+    const txs = all.filter((t) => !t.reversed && (!opts.start || t.ts >= opts.start) && (!opts.end || t.ts <= opts.end + 'T23:59:59')).map((t) => ({ ...t })).sort((a, b) => (a.ts < b.ts ? -1 : 1));
     if (!txs.length) return null;
     const cur = (d3.rollups(txs, (v) => v.length, (t) => t.cur).sort((a, b) => b[1] - a[1])[0] || ['KES'])[0];
     const start = day(txs[0].ts), end = day(txs[txs.length - 1].ts);
@@ -107,7 +107,10 @@
     const creditDays = daily.filter((x) => x.owed > 0).length;
     let redraw = 0;
     txs.forEach((t, i) => { if (t.type === 'credit_repay') { const d = day(t.ts); if (txs.slice(i + 1, i + 60).some((x) => x.type === 'credit_draw' && day(x.ts) === d)) redraw++; } });
-    let dailyCharges = 0; { let o = 0; credit.forEach((t) => { if (t.type === 'credit_draw' && t.outstanding != null) { const ch = t.outstanding - (o + t.amt + (t.fee || 0)); if (ch > 0.005 && ch <= Math.max(100, 0.05 * o)) dailyCharges += ch; o = t.outstanding; } else if (t.type === 'credit_repay') { if (t.full && t.amt - o > 0 && t.amt - o <= Math.max(100, 0.05 * o)) dailyCharges += t.amt - o; o = t.full ? 0 : Math.max(0, o - t.amt); } }); }
+    // Daily charges are the growth in what is owed between two balances we have seen.
+    // o is null until the first balance is seen: debt from before the data starts is not a charge.
+    // A jump above max(KES 100, 5% of the balance) is treated as missing messages, not charges.
+    let dailyCharges = 0; { let o = null; const plausible = (ch) => ch > 0.005 && ch <= Math.max(100, 0.05 * o); credit.forEach((t) => { if (t.type === 'credit_draw' && t.outstanding != null) { if (o != null) { const ch = t.outstanding - (o + t.amt + (t.fee || 0)); if (plausible(ch)) dailyCharges += ch; } o = t.outstanding; } else if (t.type === 'credit_draw') { if (o != null) o += t.amt + (t.fee || 0); } else if (t.type === 'credit_repay') { if (o != null && t.full && plausible(t.amt - o)) dailyCharges += t.amt - o; o = t.full ? 0 : o != null ? Math.max(0, o - t.amt) : null; } }); }
     const accessKnown = sum(draws, (t) => t.fee || 0) > 0;
     const accessFees = accessKnown ? sum(draws, (t) => t.fee || 0) : Math.round(sum(draws) * 0.01);
     const creditFeesEstimated = hasCredit && !accessKnown;
@@ -119,7 +122,7 @@
       if (t.type === 'loan_in') { cur_ = { lender: t.party || 'Loan', taken: t.ts, received: t.amt, principal: null, facility: 0, excise: 0, rollover: 0, repaid: null, due: null }; loans.push(cur_); }
       if (t.type === 'loan_terms' && cur_) { cur_.facility = t.facility || 0; cur_.excise = t.excise || 0; cur_.principal = (t.amt || 0) - (t.facility || 0); cur_.due = t.due; }
       if (t.type === 'loan_rollover' && cur_) cur_.rollover += t.amt;
-      if (t.type === 'loan_repay' && cur_ && !cur_.repaid) { cur_.repaidAmt = t.amt; if (t.cleared !== false) cur_.repaid = t.ts; }
+      if (t.type === 'loan_repay' && cur_ && !cur_.repaid) { cur_.repaidAmt = (cur_.repaidAmt || 0) + t.amt; const owed = cur_.principal != null ? cur_.principal + cur_.facility + cur_.excise + cur_.rollover : cur_.received; if (t.cleared === true || (t.cleared == null && cur_.repaidAmt >= owed - 0.005)) cur_.repaid = t.ts; }
     });
     loans.forEach((l) => {
       l.principal = l.principal || l.received;
@@ -132,10 +135,12 @@
     const loanCost = sum(loans, (l) => l.cost);
 
     /* fees */
-    const txFees = sum(txs.filter((t) => SPEND.has(t.type) || t.type === 'received'), (t) => t.fee || 0) + sum(txs.filter((t) => t.type === 'fee' && !/access fee/i.test(t.party || '')));
+    // A charge row already copied onto its parent payment (attached) is counted through the parent's fee
+    const looseFee = (t) => t.type === 'fee' && !t.attached && !/access fee/i.test(t.party || '');
+    const txFees = sum(txs.filter((t) => SPEND.has(t.type) || t.type === 'received'), (t) => t.fee || 0) + sum(txs.filter(looseFee));
     const feesTotal = txFees + creditFees + loanCost;
     const feeMonths = months.map((m) => ({ month: m.month,
-      transaction: sum(txs.filter((t) => t.ts.startsWith(m.month) && (SPEND.has(t.type) || t.type === 'fee')), (t) => (t.type === 'fee' ? t.amt : t.fee || 0)),
+      transaction: sum(txs.filter((t) => t.ts.startsWith(m.month) && (SPEND.has(t.type) || t.type === 'received' || looseFee(t))), (t) => (t.type === 'fee' ? t.amt : t.fee || 0)),
       credit: accessKnown ? sum(draws.filter((t) => t.ts.startsWith(m.month)), (t) => t.fee || 0) : Math.round(sum(draws.filter((t) => t.ts.startsWith(m.month))) * 0.01),
       loans: sum(loans.filter((l) => l.taken.startsWith(m.month)), (l) => l.facility + l.excise),
       penalties: sum(loans.filter((l) => l.taken.startsWith(m.month)), (l) => l.rollover) }));

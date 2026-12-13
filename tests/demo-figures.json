@@ -1,0 +1,67 @@
+{
+  "statement pdf": {
+    "unread": 0,
+    "transactions": 730,
+    "days": 379,
+    "money_in": 1920550,
+    "money_out": 1860800,
+    "transaction_fees": 5583,
+    "fuliza_access_fees": 566,
+    "fuliza_daily_charges": 0,
+    "loans": 4,
+    "loan_cost": 6390,
+    "price_paid": 12539
+  },
+  "sms json": {
+    "unread": 0,
+    "transactions": 730,
+    "days": 379,
+    "money_in": 1920550,
+    "money_out": 1860800,
+    "transaction_fees": 5583,
+    "fuliza_access_fees": 566,
+    "fuliza_daily_charges": 253,
+    "loans": 4,
+    "loan_cost": 6390,
+    "price_paid": 12791
+  },
+  "sms text": {
+    "unread": 0,
+    "transactions": 730,
+    "days": 379,
+    "money_in": 1920550,
+    "money_out": 1860800,
+    "transaction_fees": 5583,
+    "fuliza_access_fees": 566,
+    "fuliza_daily_charges": 253,
+    "loans": 4,
+    "loan_cost": 6390,
+    "price_paid": 12791
+  },
+  "mtn momo": {
+    "unread": 0,
+    "transactions": 70,
+    "days": 53,
+    "money_in": 2650000,
+    "money_out": 1848500,
+    "transaction_fees": 48500,
+    "fuliza_access_fees": 0,
+    "fuliza_daily_charges": 0,
+    "loans": 0,
+    "loan_cost": 0,
+    "price_paid": 48500
+  },
+  "airtel money": {
+    "unread": 0,
+    "transactions": 30,
+    "days": 38,
+    "money_in": 49000,
+    "money_out": 11250,
+    "transaction_fees": 0,
+    "fuliza_access_fees": 0,
+    "fuliza_daily_charges": 0,
+    "loans": 0,
+    "loan_cost": 0,
+    "price_paid": 0
+  }
+}

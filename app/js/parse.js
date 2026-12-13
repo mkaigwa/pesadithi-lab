@@ -33,13 +33,21 @@
   P.hasPhone = hasPhone; P.stripPhone = stripPhone;
 
   /* ---------- Split raw input into messages ---------- */
+  // JSON exports write dates as epoch milliseconds (number or digits) or as text like '2026-01-02 09:00:00'
+  const jsonDate = (v) => {
+    if (v == null || v === '') return null;
+    if (/^\d{12,13}$/.test(String(v))) { const d = new Date(+v); return iso(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()); }
+    const s = String(v).replace(' ', 'T').slice(0, 19);
+    return /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(s) ? s : null;
+  };
+
   P.splitMessages = function (input, name) {
     const text = input.trim();
     if (!text) return [];
     if (text[0] === '[' || text[0] === '{') {
       try {
         let j = JSON.parse(text); if (!Array.isArray(j)) j = j.messages || j.data || [];
-        return j.filter((m) => m && (m.text || m.body)).map((m) => ({ ts: m.date ? String(m.date).replace(' ', 'T').slice(0, 19) : null, sender: m.sender || m.address || '', text: String(m.text || m.body) }));
+        return j.filter((m) => m && (m.text || m.body)).map((m) => ({ ts: jsonDate(m.date), sender: m.sender || m.address || '', text: String(m.text || m.body) }));
       } catch (e) { /* fall through to text */ }
     }
     if (/<smses|<sms\s/i.test(text.slice(0, 2000))) {
@@ -86,7 +94,9 @@
       if (sender && !/m-?pesa|m-?shwari|fuliza|safaricom|^$/.test(sender) && !/M-PESA|Fuliza|M-Shwari/.test(t)) return;
       const cm = t.match(/^([A-Z0-9]{10})\s*[Cc]onfirmed/);
       const code = cm ? cm[1] : null;
-      let ts = dateFromText(t) || (code && byCode[code]) || m.ts || lastTs;
+      // Code-less follow-ons (e.g. 'used to fully pay your outstanding Fuliza') arrive right after the message that
+      // triggered them, so they borrow its time. Coded messages wait for their paired code in the second pass.
+      let ts = dateFromText(t) || (code && byCode[code]) || m.ts || (code ? null : lastTs);
       if (code && ts) byCode[code] = byCode[code] || ts;
       const base = { id: code || 'm' + i, ts, src: 'sms', provider: 'M-PESA', cur: 'KES', fee: 0, bal: bl(t), account: null, party: null };
       let r;
@@ -126,9 +136,11 @@
         return;
       }
       if (ts) lastTs = ts;
+      txs[txs.length - 1]._text = t;
     });
     // Second pass: fill missing timestamps from paired codes
     txs.forEach((x) => { if (!x.ts && byCode[x.id]) x.ts = byCode[x.id]; });
+    txs.forEach((x) => { if (!x.ts) skipped.push('(no date) ' + x._text.slice(0, 150)); delete x._text; });
     // Reversed payments are not spending: mark the original
     const reversed = new Set(txs.filter((x) => x.type === 'reversal' && x.ref).map((x) => x.ref));
     txs.forEach((x) => { if (reversed.has(x.id) && x.type !== 'reversal') x.reversed = true; });
@@ -170,10 +182,11 @@
       if (/Charge\b|Access Fee/i.test(d)) { feeByReceipt[r.receipt] = (feeByReceipt[r.receipt] || 0) + amt; txs.push({ ...base, type: 'fee', dir: 'none', party: d.replace(/ Charge.*$/i, ' charge') }); return; }
       if (/OverDraft of Credit Party|Fuliza M-?Pesa.*(?:Draw|Overdraft)/i.test(d)) return txs.push({ ...base, type: 'credit_draw', dir: 'none', party: 'Fuliza' });
       if (/OD Loan Repayment|Overdraw|Fuliza.*Repay/i.test(d)) return txs.push({ ...base, type: 'credit_repay', dir: 'none', party: 'Fuliza' });
-      if (/M-?Shwari Loan|KCB M-?PESA Loan|Loan Disbursement/i.test(d)) return txs.push({ ...base, type: dir === 'in' ? 'loan_in' : 'loan_repay', dir: 'none', party: /KCB/i.test(d) ? 'KCB M-PESA' : 'M-Shwari', cleared: true });
+      if (/M-?Shwari Loan|KCB M-?PESA Loan|Loan Disbursement/i.test(d)) return txs.push({ ...base, type: dir === 'in' ? 'loan_in' : 'loan_repay', dir: 'none', party: /KCB/i.test(d) ? 'KCB M-PESA' : 'M-Shwari', cleared: null });
       if (/M-?Shwari (Withdraw|Deposit)|Lock Savings|Ziidi|MMF/i.test(d)) return txs.push({ ...base, type: dir === 'in' ? 'savings_in' : 'savings_out', dir: 'none', party: 'Savings' });
       if (/Airtime|Bundle Purchase/i.test(d)) return txs.push({ ...base, type: 'airtime', party: /Bundle/i.test(d) ? 'Data bundles' : 'Airtime', dir });
       if (/Withdrawal At Agent|Agent Withdrawal|Withdraw/i.test(d)) return txs.push({ ...base, type: 'withdraw', dir: 'out', party: party(d) });
+      if (/Reversal/i.test(d)) { const ref = d.match(/\b([A-Z0-9]{10})\b/); return txs.push({ ...base, type: 'reversal', dir: 'none', moneyDir: dir, ref: ref && ref[1] !== r.receipt ? ref[1] : null, party: 'Reversal' }); }
       if (/Funds received from|Business Payment from|Received from|Deposit of Funds|Promotion Payment|Reversal/i.test(d) && dir === 'in') return txs.push({ ...base, type: /Reversal/i.test(d) ? 'reversal' : 'received', dir: /Reversal/i.test(d) ? 'none' : 'in', party: /Business Payment from \d+ - (.+?)(?: via| Original|$)/i.test(d) ? d.match(/Business Payment from \d+ - (.+?)(?: via| Original|$)/i)[1] : party(d), person: hasPhone(d) || /Funds received from 2547/i.test(d) });
       if (/Pay Bill/i.test(d)) { const acc = d.match(/Acc\.?\s*(.+)$/i); return txs.push({ ...base, type: 'paybill', dir: 'out', party: party(d), account: acc ? acc[1] : null }); }
       if (/Merchant Payment|Buy Goods|Till/i.test(d)) return txs.push({ ...base, type: 'till', dir: 'out', party: party(d) });
@@ -183,9 +196,17 @@
       txs.push({ ...base, type: 'other', dir: 'out', party: party(d) || 'Other' });
     });
     // a reversal row cancels the most recent payment of the same amount
-    txs.forEach((x, i) => { if (x.type === 'reversal') { for (let j = i - 1; j >= 0 && j > i - 40; j--) { const y = txs[j]; if (y.dir === 'out' && Math.abs(y.amt - x.amt) < 0.01 && !y.reversed) { y.reversed = true; break; } } } });
+    // A reversal cancels the transaction it names. Money back in cancels a payment out; money taken back cancels money in.
+    // With no receipt named, fall back to the most recent opposite transaction of the same amount.
+    txs.forEach((x, i) => {
+      if (x.type !== 'reversal') return;
+      const want = x.moneyDir === 'in' ? 'out' : 'in';
+      const named = x.ref && txs.find((y) => y.receipt === x.ref && y.type !== 'fee' && y.type !== 'reversal');
+      if (named) { named.reversed = true; return; }
+      for (let j = i - 1; j >= 0 && j > i - 40; j--) { const y = txs[j]; if (y.dir === want && Math.abs(y.amt - x.amt) < 0.01 && !y.reversed) { y.reversed = true; break; } }
+    });
     // attach charges to their parent transaction
-    txs.forEach((x) => { if (x.type !== 'fee' && feeByReceipt[x.receipt] && !x._feeSet) { x.fee = feeByReceipt[x.receipt]; x._feeSet = true; feeByReceipt[x.receipt] = 0; } });
+    txs.forEach((x) => { if (x.type !== 'fee' && feeByReceipt[x.receipt] && !x._feeSet) { x.fee = feeByReceipt[x.receipt]; x._feeSet = true; feeByReceipt[x.receipt] = 0; txs.forEach((f) => { if (f.type === 'fee' && f.receipt === x.receipt) f.attached = true; }); } });
     return { txs, skipped };
   };
 

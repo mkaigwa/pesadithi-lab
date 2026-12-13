@@ -5,7 +5,11 @@ Plain words, no small print. If any of this is wrong or unclear, open an issue.
 ## The web app
 
 - Your file is opened by JavaScript **inside your browser**. There is no server that receives it.
-- The page loads only its own files (HTML, CSS, scripts, fonts, a PDF reader). A Content Security Policy blocks connections to any other site. You can check: load the page, switch off Wi-Fi and mobile data, then load your file. It still works.
+- The page loads only its own files (HTML, CSS, scripts, fonts, a PDF reader). A Content Security Policy blocks connections to any other site except the two visit counters below. You can check: open the page and pick how you'll load your data, switch off Wi-Fi and mobile data, then load your file. It still works. (Screenshots are the exception: the text reader downloads the first time you use that route.)
+- **What is counted, and what never leaves.** To learn what helps, the page counts visits and steps anonymously:
+  - [GoatCounter](https://www.goatcounter.com) receives the page address, screen width, the site you came from (not the full link), and short fixed step labels such as "Story mode opened" or "Read failed: wrong password", plus your answer if you fill in the "what's it worth to you" question. The code that sends them is [`app/js/mk.js`](app/js/mk.js): every label is cut to 40 characters and stripped of anything but plain text.
+  - Cloudflare Web Analytics, from the host, counts page loads and load speed. It sets no cookies.
+  - **Never sent:** your file, its contents, amounts from it, names, phone numbers, messages, file names or anything you type. No cookies, no account, no advertising.
 - **Nothing is saved** unless you tick "Remember my sorting and targets". Then only your category choices and budget targets are stored in your browser, with each person kept as a scrambled code (a hash mixed with a random value unique to your browser), never as a name. Transactions are never stored. "Clear my data" removes everything.
 - Hosting: if you use a hosted copy (GitHub Pages or another host), that host sees that you visited the page, like any website. It does not see your file.
 
