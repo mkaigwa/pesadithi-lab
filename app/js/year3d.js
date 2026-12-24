@@ -72,9 +72,9 @@
       if (cam.labels > 0.02) {
         ctx.globalAlpha = cam.labels * clamp(grow * 2 - 0.6, 0, 1); ctx.fillStyle = soft; ctx.font = `500 ${cw < 600 ? 12 : 13}px "Hanken Grotesk", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         const z = near ? far + 0.8 : -far - 0.8; const word = (t, px, py) => { const half = ctx.measureText(t).width; if (px < 4 || px + (ctx.textAlign === 'center' ? half / 2 : 0) > cw - 4) return; ctx.lineWidth = 4; ctx.strokeStyle = css(bg, 1); ctx.strokeText(t, px, py); ctx.fillText(t, px, py); };
-        [['payday', -14.5], ['10 days on', -5]].forEach(([t, x]) => { const p = P(x, 0, z); word(t, Math.max(p[0], ctx.measureText(t).width / 2 + 8), p[1] + 6); });
+        let lx = -1e9; [['payday', -14.5], ['10 days on', -5]].forEach(([t, x]) => { const p = P(x, 0, z); if (Math.abs(p[0] - lx) < 78) return; lx = p[0]; word(t, Math.max(p[0], ctx.measureText(t).width / 2 + 8), p[1] + 6); });
         ctx.textBaseline = 'middle'; const left = P(-16.6, 0, 0)[0] < P(16.6, 0, 0)[0]; ctx.textAlign = P.eye[0] > 0 === left ? 'left' : 'right';
-        const sx = P.eye[0] > 0 ? 16.4 : -16.4; L.names.forEach((n, r) => { if (r < 5 || (r - 5) % (cw < 600 ? 3 : 2)) return; const p = P(sx, 0, ((L.R - 1) / 2 - r) * GAP); const wd = ctx.measureText(n).width; word(n, ctx.textAlign === 'left' ? Math.min(p[0], cw - wd - 6) : Math.max(p[0], wd + 6), p[1]); }); ctx.globalAlpha = 1;
+        const sx = P.eye[0] > 0 ? 16.4 : -16.4; let ly = -1e9; L.names.forEach((n, r) => { if (r < 5 || (r - 5) % (cw < 600 ? 3 : 2)) return; const p = P(sx, 0, ((L.R - 1) / 2 - r) * GAP); if (Math.hypot(p[1] - ly, 0) < 15 && ctx.textAlign === (P.eye[0] > 0 ? 'left' : 'right')) return; ly = p[1]; const wd = ctx.measureText(n).width; word(n, ctx.textAlign === 'left' ? Math.min(p[0], cw - wd - 6) : Math.max(p[0], wd + 6), p[1]); }); ctx.globalAlpha = 1;
       }
       const s = L.cells[picked]; if (s && s.at) {
         const owes = s.down > s.up, p = owes ? s.foot : s.at, y = owes ? p[1] + 5 : p[1] - 5, dir = owes ? 1 : -1; ctx.strokeStyle = ctx.fillStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p[0], y); ctx.lineTo(p[0], y + dir * 22); ctx.stroke(); ctx.beginPath(); ctx.arc(p[0], y + dir * 25, 4, 0, 7); ctx.fill();
@@ -97,7 +97,16 @@
       mode = m; flowTo = m === 'left' ? 0 : 1; const top = Math.max(1, ...L.cells.map((c) => c.d.in || 0), ...L.cells.map((c) => c.d.out || 0)), most = byDay ? Math.max(1, ...byDay.values()) : 1;
       L.cells.forEach((c) => { c.upTo = m === 'left' ? c.up0 : m === 'flow' ? (c.d.in || 0) / top : 0; c.downTo = m === 'left' ? c.down0 : m === 'flow' ? (c.d.out || 0) / top : (byDay.get(c.d.date) || 0) / most * 0.62; }); wake();
     }
+    /* Frame a view inside a box on the canvas, whatever the window's shape: measure the drawing at zoom 1, then scale and centre it */
+    function fit(view, box) {
+      if (!cw) return view; const sy = Math.sin(view.yaw), cy = Math.cos(view.yaw), sp = Math.sin(view.pitch), cp = Math.cos(view.pitch), x = [1e9, -1e9], y = [1e9, -1e9];
+      const at = (a, b, c) => { a -= view.x; b -= view.y; c -= view.z; const k = 1 / (DIST - a * sy * cp - b * sp - c * cy * cp), u = (a * cy - c * sy) * k, w = -(-a * sy * sp + b * cp - c * cy * sp) * k; x[0] = Math.min(x[0], u); x[1] = Math.max(x[1], u); y[0] = Math.min(y[0], w); y[1] = Math.max(y[1], w); };
+      L.cells.forEach((c) => { const hi = c.upTo * TALL + 0.12, lo = c.downTo > 0.001 ? -(0.5 + c.downTo * lerp(PIT, TALL, flowTo)) : 0; [-W / 2, W / 2].forEach((dx) => [-DEEP / 2, DEEP / 2].forEach((dz) => { at(c.x + dx, hi, c.z + dz); at(c.x + dx, lo, c.z + dz); })); });
+      const f = Math.min((box.r - box.l) / (x[1] - x[0]), (box.b - box.t) / (y[1] - y[0]));
+      return Object.assign({}, view, { zoom: f / Math.min(cw * 1.9, ch * 2.6), ox: ((box.l + box.r) / 2 - f * (x[0] + x[1]) / 2) / cw, oy: (box.t + (box.b - box.t - f * (y[1] - y[0])) * (box.at == null ? 0.5 : box.at) - f * y[0]) / ch });
+    }
     const api = {
+      fit,
       show, get mode() { return mode; },
       cells: L.cells, rows: L.R, payday: L.payday, aim: (c) => { Object.assign(aim, c); wake(); }, jump: (c) => { Object.assign(aim, c); Object.assign(cam, c); wake(); },
       focus: (f) => { L.cells.forEach((c) => (c.to = !f || f(c) ? 1 : 0)); wake(); }, pick: (i) => { picked = i; wake(); }, straighten: () => { turnTo = 0; wake(); }, theme: () => { theme(); wake(); }, get picked() { return picked; }, frame: draw

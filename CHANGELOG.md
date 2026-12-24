@@ -2,6 +2,11 @@
 
 The public version is on the site under "What's new". Keep the two in step. Each entry: date, AI model, what changed.
 
+## 24 December 2026 (second release), built with Claude Opus 5.6
+- The 3D year measures the space its words leave and fits itself there, so the two no longer collide on squarer laptop windows, tablets or phones held sideways. A key explains the colours.
+- Loading page: the statement comes first, with a "Choose the PDF" short cut above the instructions; less used routes fold away.
+- New link preview picture and title. "Attach SMS" in the menu is now "Load yours".
+
 ## 24 December 2026, built with Claude Opus 5.6
 - Several M-PESA statements at once (up to 24), each with its own code. Overlapping months count once, gaps are named, and two phone numbers can't be mixed. Before this, choosing several PDFs read only the first without saying so.
 - Money in shows how much arrived from bank accounts, and asks whether it was pay or your own money moving across.

@@ -9,17 +9,18 @@
 <link rel="canonical" href="https://pesa.mark.co.ke/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pesadithi, from Mark's Lab">
-<meta property="og:title" content="Where did your mobile money go this year?">
+<meta property="og:title" content="What did M-PESA cost you this year?">
 <meta property="og:description" content="See what you paid in M-PESA charges, what Fuliza and M-Shwari cost you, and how long payday lasted. Free, and read on your phone, never uploaded.">
 <meta property="og:url" content="https://pesa.mark.co.ke/">
-<meta property="og:image" content="https://pesa.mark.co.ke/img/og.jpg">
+<meta property="og:image" content="https://pesa.mark.co.ke/img/og-year.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Your M-PESA year, with the charges left in. A demo year drawn as columns: KES 12,624 in fees and borrowing, 40 days ended owing Fuliza.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@mkaigwa">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%2316161a%22/%3E%3Cpath d=%22M7 22c4-9 8-12 18-12%22 stroke=%22%2300968f%22 stroke-width=%223.5%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="pesadithi.css?v=d2ef7e11">
-<link rel="stylesheet" href="home.css?v=b3dc5a1e">
+<link rel="stylesheet" href="home.css?v=bd386ca2">
 <script src="js/theme.js?v=3faa21b6"></script>
 </head>
 <body>
@@ -30,7 +31,7 @@
     <a class="demo-badge" id="demoBadge" href="#start" hidden title="This is invented data. Load your own.">Demo data · use mine</a>
     <nav class="nav" aria-label="Main">
       <a href="#home" data-view="home">Home</a>
-      <a href="#start" data-view="start">Attach SMS</a>
+      <a href="#start" data-view="start">Load yours</a>
       <a href="#story" data-view="story" data-needs-data hidden>Story</a>
       <a href="#sort" data-view="sort" data-needs-data hidden>Sort people</a>
       <a href="#budget" data-view="budget" data-needs-data hidden>Budget</a>
@@ -71,7 +72,8 @@
       <div class="wrap year-copy">
         <div class="beat hero-beat on" data-beat="0">
           <h1 class="hero-h">Where did your mobile money go this year?</h1>
-          <p class="lede">See the charges, the Fuliza days and what borrowing cost. This is Amani's year: every column is a day, and red ones ended owing Fuliza.</p>
+          <p class="lede">See the charges, the Fuliza days and what borrowing cost. This is Amani's year, one column a day.</p>
+          <ul class="key"><li><i></i>Money left</li><li><i class="o"></i>Owing Fuliza</li></ul>
         </div>
         <div class="beat" data-beat="1"><h2><b data-n="pay">KES 148,250</b> lands on the 26th.</h2><p>Payday is the tallest day of every month.</p></div>
         <div class="beat" data-beat="2"><h2>Half of it is gone in <b data-n="half">8 days</b>.</h2><p>Rent, shopping, meals out, and money sent to people.</p></div>
@@ -296,6 +298,10 @@
   </ol>
   <p class="small muted">No dates promised. What should the score count? <a href="https://x.com/mkaigwa" rel="noopener">Tell Mark on X</a>.</p>
   <h2 class="news-h">Shipped</h2>
+  <article><h2>Easier to read at any size</h2><p class="small muted ship">Shipped 24 December 2026 · built with Claude Opus 5.6</p><ul>
+    <li><b>The 3D year fits your screen.</b> The chart now keeps clear of the words on laptops, tablets and phones held sideways, with a small key to its colours.</li>
+    <li><b>Quicker to load.</b> The statement comes first, with a short cut if you already have the PDF.</li>
+    <li>A new picture when you share the link.</li></ul></article>
   <article><h2>The whole picture</h2><p class="small muted ship">Shipped 24 December 2026 · built with Claude Opus 5.6</p><p class="small muted">From a user who shared feedback after loading several years of statements.</p><ul>
     <li><b>Several statements at once.</b> Add up to 24 M-PESA PDFs, each with its own code. Months that overlap are counted once, and gaps are pointed out.</li>
     <li><b>Money in, more honestly.</b> You now see how much arrived from bank accounts, and can say if it was your own money moving across.</li>
@@ -375,20 +381,24 @@
     <ol class="stepper" id="stepper" aria-label="Progress"><li class="on" aria-current="step"><span>1</span>Choose how</li><li><span>2</span>Attach</li><li><span>3</span>Your story</li></ol>
     <div class="notice" id="notice" role="status" hidden>Load your data first. Nothing is kept between visits, so after a reload the story needs your file again. If you have just loaded it, press "Tell me my story".</div>
     <h1>Load your M-PESA</h1>
-    <p class="muted">Start with a few SMS to see how it works. For your whole year, use the M-PESA statement: it works on any phone. Whichever you pick, it's read on this device and never uploaded.</p>
+    <p class="muted">For your whole year, use your M-PESA statement. For a quick look, a few SMS will do. Either way it's read on this device and never uploaded.</p>
     <div class="getrow" aria-label="What you'll see">
       <div class="get"><svg viewBox="0 0 120 54" aria-hidden="true"><path d="M4 8 C20 10, 26 30, 40 36 S80 44, 116 46" fill="none" stroke="var(--in)" stroke-width="3" stroke-linecap="round"/><path d="M4 8 C20 10, 26 30, 40 36 S80 44, 116 46 L116 52 L4 52Z" fill="var(--in)" opacity=".12"/><line x1="34" y1="4" x2="34" y2="52" stroke="var(--out)" stroke-dasharray="3 3" stroke-width="1.5"/></svg><b>How long your pay lasts</b><span>Day by day, from payday</span></div>
       <div class="get"><svg viewBox="0 0 120 54" aria-hidden="true"><rect x="6" y="12" width="70" height="9" rx="4" fill="#2a78d6"/><rect x="6" y="26" width="48" height="9" rx="4" fill="#eb6834"/><rect x="6" y="40" width="30" height="9" rx="4" fill="#1baf7a"/></svg><b>Where it goes</b><span>Shops, people, bills, fees</span></div>
       <div class="get"><svg viewBox="0 0 120 54" aria-hidden="true"><g fill="var(--in)"><rect x="6" y="6" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="17" y="6" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="28" y="6" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="39" y="6" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="50" y="6" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="61" y="6" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="72" y="6" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="83" y="6" width="8" height="11" rx="2" opacity="0.35" fill="var(--in)"/><rect x="94" y="6" width="8" height="11" rx="2" opacity="0.35" fill="var(--credit)"/><rect x="105" y="6" width="8" height="11" rx="2" opacity="0.35" fill="var(--credit)"/><rect x="6" y="21" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="17" y="21" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="28" y="21" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="39" y="21" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="50" y="21" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="61" y="21" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="72" y="21" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="83" y="21" width="8" height="11" rx="2" opacity="0.35" fill="var(--in)"/><rect x="94" y="21" width="8" height="11" rx="2" opacity="0.35" fill="var(--credit)"/><rect x="105" y="21" width="8" height="11" rx="2" opacity="0.35" fill="var(--credit)"/><rect x="6" y="36" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="17" y="36" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="28" y="36" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="39" y="36" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="50" y="36" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="61" y="36" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="72" y="36" width="8" height="11" rx="2" opacity="0.9" fill="var(--in)"/><rect x="83" y="36" width="8" height="11" rx="2" opacity="0.35" fill="var(--in)"/><rect x="94" y="36" width="8" height="11" rx="2" opacity="0.35" fill="var(--credit)"/><rect x="105" y="36" width="8" height="11" rx="2" opacity="0.35" fill="var(--credit)"/></g></svg><b>The month inside the month</b><span>Your dry week and Fuliza days</span></div>
     </div>
     <div class="sources" role="group" aria-label="Choose your data source">
+      <button class="source" type="button" data-src="pdf" aria-pressed="false"><div class="src-ic"><i class="wl wl-sm" data-logo="mpesa">M-PESA</i><svg class="ic lg" aria-hidden="true"><use href="#i-pdf"/></svg></div><h3>M-PESA statement (PDF)</h3><p class="small muted">The official statement Safaricom emails you, opened with the code they send by SMS.</p><div class="meta"><span class="pill rec">Best for your full year</span><span class="pill">Any phone</span><span class="pill">Add several at once</span><span class="pill">About 5 minutes</span></div></button>
       <button class="source" type="button" data-src="shots" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-shot"/></svg></div><h3>Screenshots of your SMS</h3><p class="small muted">Open the M-PESA chat, take a few screenshots, and attach them. The text is read on this device, never uploaded.</p><div class="meta"><span class="pill rec">Easiest on any phone</span><span class="pill">2 minutes</span></div></button>
       <button class="source" type="button" data-src="paste" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-clip"/></svg><span class="keys"><kbd>⌘</kbd><kbd>V</kbd></span></div><h3>Paste a few SMS</h3><p class="small muted">Copy five or more M-PESA SMS from your phone and paste them in. The quickest way to see how it works.</p><div class="meta"><span class="pill">Any phone</span><span class="pill">1 minute</span></div></button>
-      <button class="source" type="button" data-src="pdf" aria-pressed="false"><div class="src-ic"><i class="wl wl-sm" data-logo="mpesa">M-PESA</i><svg class="ic lg" aria-hidden="true"><use href="#i-pdf"/></svg></div><h3>M-PESA statement (PDF)</h3><p class="small muted">The official statement Safaricom emails you, opened with the code they send by SMS.</p><div class="meta"><span class="pill rec">Best for your full year</span><span class="pill">Any phone</span><span class="pill">Add several at once</span><span class="pill">About 5 minutes</span></div></button>
+    </div>
+    <details class="more-src"><summary>Other ways: Mac, Android backup, MTN MoMo or Airtel Money</summary>
+    <div class="sources" role="group" aria-label="Other data sources">
       <button class="source" type="button" data-src="mac" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-phone"/></svg><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg><svg class="ic lg" aria-hidden="true"><use href="#i-laptop"/></svg></div><h3>Messages from a Mac (.json)</h3><p class="small muted">For iPhone users whose texts sync to a Mac. Shows the most detail, including Fuliza and M-Shwari fees.</p><div class="meta"><span class="pill">iPhone + Mac</span><span class="pill risk">Needs Full Disk Access</span></div></button>
       <button class="source" type="button" data-src="android" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-phone"/></svg><svg class="ic lg" aria-hidden="true"><use href="#i-sms"/></svg></div><h3>Android SMS backup (.xml)</h3><p class="small muted">Export your texts with the SMS Backup &amp; Restore app, then load the file here.</p><div class="meta"><span class="pill">Android</span><span class="pill risk">Backup app reads all texts</span></div></button>
       <button class="source" type="button" data-src="momo" aria-pressed="false"><div class="src-ic"><i class="wl wl-sm" data-logo="mtn">MTN MoMo</i><i class="wl wl-sm" data-logo="airtel">Airtel Money</i></div><h3>MTN MoMo or Airtel Money</h3><p class="small muted">Paste or upload your mobile money SMS. Formats differ by country, so some may not be read.</p><div class="meta"><span class="pill beta">Beta</span><span class="pill">🇺🇬 🇬🇭 🇷🇼 🇿🇲 🇰🇪</span></div></button>
     </div>
+    </details>
 
     <div id="srcHelp" class="steps" hidden></div>
 
@@ -645,9 +655,9 @@
 <script src="js/merchants.js?v=f5c1e20a" defer></script>
 <script src="js/parse.js?v=27f5d1f5" defer></script>
 <script src="js/analyse.js?v=de44f30b" defer></script>
-<script src="js/year3d.js?v=ee977ff8" defer></script>
+<script src="js/year3d.js?v=c57e7742" defer></script>
 <script src="js/sound.js?v=6ddaa86f" defer></script>
-<script src="js/app.js?v=e32e6e76" defer></script>
-<script src="js/home.js?v=30830887" defer></script>
+<script src="js/app.js?v=f6f988ee" defer></script>
+<script src="js/home.js?v=533095e6" defer></script>
 </body>
 </html>

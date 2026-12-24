@@ -150,25 +150,28 @@
     const Y = window.PDYear3D, sec = $('#year'), cv = $('#yearCanvas'); if (!Y || !sec) return;
     const pay = Math.max(...A.ins.map((t) => t.amt)), put = (k, v) => { const e = $(`[data-n="${k}"]`); if (e) e.textContent = v; };
     put('pay', 'KES ' + n0(pay)); put('half', Math.round(A.lifespan) + ' days'); put('low', 'KES ' + n0(Math.round(A.lowDay.medianBalance / 10) * 10)); put('fdays', A.creditDays + ' days'); put('fcost', 'KES ' + n0(A.creditFees));
-    const wide = matchMedia('(min-width: 960px)');
-    // Scenes lean away from the words: right of them on a wide screen, under them on a phone
-    const views = () => {
-      const w = wide.matches, z = w ? 0.86 : 1, at = (o) => Object.assign({ ox: w ? 0.71 : 0.5, oy: w ? 0.5 : 0.56, x: 0, y: 3, z: 0, labels: 1 }, o, { zoom: o.zoom * z });
-      return [
-        at({ yaw: 0.5, pitch: 0.42, zoom: w ? 0.76 : 0.82, oy: w ? 0.45 : 0.67 }),
-        at({ yaw: -0.92, pitch: 0.24, zoom: 0.92, x: -5, y: 5 }),
-        at({ yaw: 0.1, pitch: 0.38, zoom: 0.86 }),
-        at({ yaw: 0.98, pitch: 0.26, zoom: 0.92, x: 5, y: 3 }),
-        at({ yaw: 0.42, pitch: -0.24, zoom: w ? 0.86 : 0.94, x: w ? 1 : 3, y: 0, labels: 0 }),
-        at({ yaw: 0.5, pitch: 0.48, zoom: w ? 0.7 : 0.8, oy: w ? 0.4 : 0.6 })
-      ];
+    // Words beside the chart when there is width for both, above it when there isn't. Keep in step with home.css
+    const wide = matchMedia('(min-width: 960px), (min-width: 640px) and (orientation: landscape)'), bar = () => { const t = $('header.top'); return getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0; };
+    const copy = $$('.beat', sec); let v = null;
+    // The free space left by this step's own words: the chart is fitted into it, so the two can't touch
+    const room = (i) => {
+      const W = cv.clientWidth, H = cv.clientHeight, b = copy[i], c = cv.getBoundingClientRect();
+      if (sec.classList.contains('still')) return { l: 34, r: W - 44, t: 16, b: H - 34 };
+      const under = i === 5 ? $('#yearReader').offsetHeight + 34 : i === 0 ? Math.max(0, sec.offsetTop - bar()) + 56 : 34;
+      if (!wide.matches) return { l: 14, r: W - 42, t: b.offsetTop + b.offsetHeight + 18, b: H - under, at: 0.3 };
+      const g = document.createRange(); g.selectNodeContents(b); const right = Math.max(...[...g.getClientRects()].map((q) => q.right)) - c.left;
+      return { l: right + 44, r: W - Math.max(46, W * 0.035), t: 22, b: H - under };
     };
+    const views = () => [
+      { yaw: 0.5, pitch: 0.42, x: 0, y: 3, z: 0, labels: 1 }, { yaw: -0.92, pitch: 0.24, x: -5, y: 5, z: 0, labels: 1 }, { yaw: 0.1, pitch: 0.38, x: 0, y: 3, z: 0, labels: 1 },
+      { yaw: 0.98, pitch: 0.26, x: 5, y: 3, z: 0, labels: 0 }, { yaw: 0.42, pitch: -0.24, x: 1, y: 0, z: 0, labels: 0 }, { yaw: 0.5, pitch: 0.48, x: 0, y: 3, z: 0, labels: 1 }
+    ].map((q, i) => (v ? v.fit(q, room(i)) : Object.assign({ zoom: 0.7, ox: 0.5, oy: 0.5 }, q)));
     let V = views(), beat = -1, chosen = -1; const half = Math.round(A.lifespan);
     const FOCUS = [null, (c) => c.day === 0, (c) => c.day <= half, (c) => c.day >= 24, (c) => c.d.owed > 0, null];
-    const rd = Y.reader($('#yearReader'), A, "Slide through Amani's year, day by day"), copy = $$('.beat', sec);
+    const rd = Y.reader($('#yearReader'), A, "Slide through Amani's year, day by day");
     // Tapping a column goes to the walk-through, on that day
-    const v = Y.create(cv, A, { from: Y.reduce ? V[0] : Object.assign({}, V[0], { yaw: 0, pitch: 1.52, labels: 0 }), cam: V[0], onPick: (i) => { if (beat === 5) { rd.show(i); return; } chosen = i; const r = sec.getBoundingClientRect(); window.scrollTo({ top: scrollY + r.bottom - innerHeight, behavior: 'smooth' }); } });
-    rd.bind(v); window.PDHomeYear = v;
+    v = Y.create(cv, A, { from: Y.reduce ? V[0] : Object.assign({}, V[0], { yaw: 0, pitch: 1.52, labels: 0 }), cam: V[0], onPick: (i) => { if (beat === 5) { rd.show(i); return; } chosen = i; const r = sec.getBoundingClientRect(); window.scrollTo({ top: scrollY + r.bottom - innerHeight, behavior: 'smooth' }); } });
+    rd.bind(v); window.PDHomeYear = v; V = views(); v.jump(Y.reduce ? V[0] : Object.assign({}, V[0], { yaw: 0, pitch: 1.52, labels: 0 })); v.aim(V[0]);
     /* Three ways to look at the same year */
     const M = (x) => 'KES ' + (x >= 1e6 ? (x / 1e6).toFixed(2) + 'm' : n0(x)), say = $('#yearSay'), kinds = $('#yearKinds'), tabs = $$('[data-view3]', sec);
     const KN = { 'Eating out & coffee': 'Eating out', 'Groceries & household': 'Groceries', 'Rent & housing': 'Rent', 'Transport & fuel': 'Transport', 'Bills & utilities': 'Bills' };
@@ -180,8 +183,8 @@
     function look(m) {
       tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.view3 === m))); kinds.hidden = m !== 'where'; const k = TOP[kind];
       $$('button', kinds).forEach((b, i) => b.setAttribute('aria-pressed', String(i === kind))); v.show(m, k.by); rd.again(m === 'where' ? k : null);
-      v.aim({ pitch: m === 'left' ? views()[5].pitch : m === 'flow' ? 0.2 : 0.08 }); V[5] = Object.assign({}, views()[5], m === 'left' ? {} : { pitch: m === 'flow' ? 0.2 : 0.08, labels: 0 }); v.aim(V[5]);
       say.innerHTML = m === 'left' ? 'Height is what she had left at midnight. Below ground, she owed Fuliza.' : m === 'flow' ? `<b class="in">${M(A.totalIn)} in</b>, above ground. <b class="out">${M(A.totalOut)} out</b>, below it.` : `<b class="out">${M(k.sum)}</b> ${k.name === 'Sent to people' ? 'sent to people' : 'on ' + esc(k.name.toLowerCase())}, ${n0(k.n)} payments.`;
+      const five = Object.assign({}, views()[5], m === 'left' ? {} : { pitch: m === 'flow' ? 0.2 : 0.08, labels: 0 }); V[5] = v.fit(five, room(5)); v.aim(V[5]);
     }
     /* Hear it: js/sound.js turns each day into a note */
     const hb = $('#hear'); let stop = null;
@@ -201,14 +204,14 @@
       v.focus(FOCUS[b]); v.straighten(); if (b !== 5 && v.mode !== 'left') look('left'); if (b === 5) { look('left'); rd.show(chosen < 0 ? firstPay : chosen); chosen = -1; } else v.pick(-1);
     }
     function scroll() {
-      const r = sec.getBoundingClientRect(); sec.style.setProperty('--lift', Math.max(0, r.top - (wide.matches ? 60 : 0)) + 'px'); // keep the reader on screen while the header is showing
+      const r = sec.getBoundingClientRect(); sec.style.setProperty('--lift', Math.max(0, r.top - bar()) + 'px'); // keep the reader on screen while the header is showing
       const run = r.height - innerHeight, p = Y.clamp(-r.top / (run || 1), 0, 1) * 5; if (r.bottom < -200) return;
       const b = Math.min(5, Math.round(p)), i = Math.min(4, Math.floor(p)), t = p - i, e = t < 0.25 ? 0 : t > 0.75 ? 1 : (t - 0.25) * 2, s = e * e * (3 - 2 * e), o = {};
       for (const k in V[0]) o[k] = Y.lerp(V[i][k], V[i + 1][k], s); v.aim(o); set(b);
     }
-    if (Y.reduce) { sec.classList.add('still'); copy.forEach((c) => c.classList.add('on')); v.jump(Object.assign({}, V[0], wide.matches ? {} : { oy: 0.5 })); rd.show(firstPay); beat = 5; look('left'); return; }
+    if (Y.reduce) { sec.classList.add('still'); copy.forEach((c) => c.classList.add('on')); V = views(); v.jump(V[0]); rd.show(firstPay); beat = 5; look('left'); if ('ResizeObserver' in window) new ResizeObserver(() => { V = views(); look(v.mode); v.jump(V[5]); }).observe(cv); return; }
     let q = 0; const on = () => { if (!q) q = requestAnimationFrame(() => { q = 0; scroll(); }); };
-    window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', () => { V = views(); if (beat === 5) look(v.mode); on(); }); scroll();
+    window.addEventListener('scroll', on, { passive: true }); const again = () => { V = views(); if (beat === 5) look(v.mode); on(); }; window.addEventListener('resize', () => requestAnimationFrame(again)); if (document.fonts && document.fonts.ready) document.fonts.ready.then(again); scroll();
   }
 
   /* ---------- Guess first, then see. Every answer about Amani is followed by the same question about you ---------- */
