@@ -148,7 +148,8 @@
   };
 
   /* ---------- M-PESA statement (PDF text or CSV) ---------- */
-  P.mpesaStatementText = function (text) {
+  P.mpesaStatementText = function (text) { return P.mpesaStatementRows(P.statementRows(text)); };
+  P.statementRows = function (text) {
     const t = text.replace(/\s+/g, ' ');
     const re = /([A-Z0-9]{10}) (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (.*?) (COMPLETED|FAILED|Completed|Failed|PENDING|Pending) (-?[\d,]+\.\d\d) (?:(-?[\d,]+\.\d\d) )?(-?[\d,]+\.\d\d)((?: (?![A-Z0-9]{10} \d{4}-)[^\s]+){0,4})/g;
     const rows = []; let m;
@@ -161,8 +162,34 @@
         : num(m[5]) < 0 ? { paidIn: 0, withdrawn: Math.abs(num(m[5])) } : { paidIn: num(m[5]), withdrawn: 0 }), // 2026 layout: one signed amount
         balance: num(m[7]) });
     }
-    return P.mpesaStatementRows(rows);
+    return rows;
   };
+  /* Several statements become one. A row that appears in two files (overlapping months) counts once; a row that repeats
+     inside one file is real, so the highest count seen in any single file is kept. */
+  P.mergeStatementRows = function (lists) {
+    const seen = new Map(), out = []; let repeats = 0;
+    lists.forEach((rows) => {
+      const here = new Map();
+      rows.forEach((r) => {
+        const k = [r.receipt, r.time, r.paidIn, r.withdrawn, r.balance, r.status].join('|'), n = (here.get(k) || 0) + 1; here.set(k, n);
+        if (n > (seen.get(k) || 0)) { seen.set(k, n); out.push(r); } else repeats++;
+      });
+    });
+    return { rows: out, repeats };
+  };
+  /* The dates a statement covers, from its header when it says so, otherwise from its rows */
+  P.statementSpan = function (text, rows) {
+    const M = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], iso = (d, m, y) => `${y}-${String(M.indexOf(m.slice(0, 3).toLowerCase()) + 1).padStart(2, '0')}-${d.padStart(2, '0')}`;
+    const h = text.replace(/\s+/g, ' ').match(/Statement Period:?\s*(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]{3,9}),? (\d{4})\s*(?:-|–|to)\s*(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]{3,9}),? (\d{4})/i);
+    if (h) { const a = iso(h[1], h[2], h[3]), b = iso(h[4], h[5], h[6]); if (!/-00-/.test(a + b) && a <= b) return { from: a, to: b }; }
+    const t = rows.map((r) => r.time.slice(0, 10)).sort(); return t.length ? { from: t[0], to: t[t.length - 1] } : null;
+  };
+  /* Stretches of more than a week that no statement covers */
+  P.statementGaps = function (spans) {
+    const s = spans.filter(Boolean).slice().sort((a, b) => (a.from < b.from ? -1 : 1)), gaps = []; let end = null;
+    s.forEach((q) => { if (end && (Date.parse(q.from) - Date.parse(end)) / 864e5 > 7) gaps.push({ from: end, to: q.from }); if (!end || q.to > end) end = q.to; }); return gaps;
+  };
+  P.statementNumber = function (text) { const m = text.replace(/\s+/g, ' ').match(/Mobile Number:?\s*(\+?\d[\d ]{8,15})/i); return m ? m[1].replace(/\D/g, '').replace(/^(?:254|0)/, '').slice(0, 9) : null; };
   P.mpesaStatementCsv = function (text) {
     const rows = d3.csvParse(text);
     const k = (o, re) => o[Object.keys(o).find((x) => re.test(x))];
@@ -267,7 +294,7 @@
     if (!pdfLib) pdfLib = import(window.PD_PDFJS_LIB || new URL('vendor/pdf.min.js', document.baseURI).href).then((lib) => { lib.GlobalWorkerOptions.workerSrc = window.PD_PDFJS_WORKER || new URL('vendor/pdf.worker.min.js', document.baseURI).href; try { lib.__pdWorker = new lib.PDFWorker(); } catch (e) { /* falls back to a worker per document */ } return lib; }).catch((e) => { pdfLib = null; const err = new Error('PDF reader failed to load'); err.pdLoad = true; err.cause = e; throw err; });
     return pdfLib;
   };
-  P.fromPdf = async function (arrayBuffer, password) {
+  P.pdfText = async function (arrayBuffer, password) {
     const lib = await P.preloadPdf();
     const doc = await lib.getDocument({ data: arrayBuffer, password: password || undefined, isEvalSupported: false, worker: lib.__pdWorker || undefined }).promise;
     let text = '';
@@ -276,9 +303,22 @@
       const c = await page.getTextContent();
       text += ' ' + c.items.map((i) => i.str).join(' ');
     }
-    const r = P.mpesaStatementText(text);
-    return { ...r, provider: 'M-PESA', messages: r.txs.length, kind: 'statement', pages: doc.numPages };
+    return { text, pages: doc.numPages };
   };
+  /* files: [{ data: () => Promise<ArrayBuffer>, password }]. An error carries the index of the file it came from. */
+  P.fromPdfs = async function (files, onStep) {
+    const got = [];
+    for (let i = 0; i < files.length; i++) {
+      if (onStep) onStep(i);
+      try { const t = await P.pdfText(await files[i].data(), files[i].password); got.push({ ...t, rows: P.statementRows(t.text) }); } catch (e) { if (e && typeof e === 'object') e.pdFile = i; throw e; }
+      if (!got[i].rows.length) { const e = new Error('No M-PESA transactions'); e.pdEmpty = true; e.pdFile = i; throw e; }
+    }
+    const nums = got.map((g) => P.statementNumber(g.text)), first = nums.find(Boolean), odd = nums.findIndex((n) => n && n !== first);
+    if (odd > -1) { const e = new Error('Different numbers'); e.pdNumbers = true; e.pdFile = odd; throw e; }
+    const m = P.mergeStatementRows(got.map((g) => g.rows)), r = P.mpesaStatementRows(m.rows);
+    return { ...r, provider: 'M-PESA', messages: r.txs.length, kind: 'statement', files: got.length, pages: got.reduce((n, g) => n + g.pages, 0), repeats: m.repeats, gaps: P.statementGaps(got.map((g) => P.statementSpan(g.text, g.rows))) };
+  };
+  P.fromPdf = (arrayBuffer, password) => P.fromPdfs([{ data: async () => arrayBuffer, password }]);
 
   window.PDParse = P;
 })();

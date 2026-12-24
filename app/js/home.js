@@ -6,20 +6,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tc = (s) => String(s).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const C = { in: '#17803f', out: '#d23b2e', credit: '#2457d6', loan: '#e08a00', fee: '#5b6670', ink: '#0f2620', line: '#dce4e0', mint: '#e4f4ec', brand: '#17694e' };
-
-  /* ---------- Hero: year, week, month, year ---------- */
-  (function () {
-    const r = document.getElementById('heroRot'); if (!r || reduce) return;
-    const w = Array.from(r.children); let i = 0;
-    setInterval(() => {
-      if (document.hidden) return;
-      const cur = w[i]; i = (i + 1) % w.length; const nx = w[i];
-      cur.classList.remove('on'); cur.classList.add('out');
-      nx.classList.remove('out'); nx.classList.add('on');
-      setTimeout(() => cur.classList.remove('out'), 460);
-    }, 2400);
-  })();
+  const C = { in: '#17803f', out: '#d23b2e', credit: '#b3123a', loan: '#e08a00', fee: '#5b6670', ink: '#0f2620', line: '#dce4e0', mint: '#e4f4ec', brand: '#17694e' };
 
   /* ---------- Phones: swipe rows with dots, sticky call to action ---------- */
   (function () {
@@ -35,22 +22,23 @@
       ds.forEach((d, i) => { d.style.cursor = 'pointer'; });
     });
     const bar = document.getElementById('mcta'); if (!bar) return;
-    const heroBtns = document.querySelector('.hero .btn-row'); const foot = document.querySelector('footer');
-    let heroGone = false, footIn = false;
-    const isHome = () => !location.hash || location.hash === '#home' || location.hash === '#';
-    const render = () => { const on = mq.matches && isHome() && heroGone && !footIn; bar.hidden = !mq.matches || !isHome(); bar.classList.toggle('on', on); };
+    const ask = document.getElementById('try'), gate = document.getElementById('guess'), foot = document.querySelector('footer');
+    let ready = false, askIn = false, footIn = false;
+    const isHome = () => !location.hash || ['#home', '#', '#try'].includes(location.hash);
+    const render = () => { const on = mq.matches && isHome() && ready && !askIn && !footIn; bar.hidden = !mq.matches || !isHome(); bar.classList.toggle('on', on); bar.inert = !on; };
     if ('IntersectionObserver' in window) {
-      if (heroBtns) new IntersectionObserver((e) => { heroGone = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; render(); }).observe(heroBtns);
+      // Value first: the bar waits until the guessing game has gone by
+      if (gate) new IntersectionObserver((e) => { ready = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; render(); }).observe(gate);
+      if (ask) new IntersectionObserver((e) => { askIn = e[0].isIntersecting; render(); }).observe(ask);
       if (foot) new IntersectionObserver((e) => { footIn = e[0].isIntersecting; render(); }).observe(foot);
     }
     window.addEventListener('hashchange', render); mq.addEventListener && mq.addEventListener('change', render);
-    const d = document.getElementById('mctaDemo'); if (d) d.addEventListener('click', () => { const b = document.getElementById('btnDemo'); if (b && !b.disabled) b.click(); });
     render();
   })();
   if (!$('#minis')) return;
 
   /* ---------- Demo buttons and route shortcuts ---------- */
-  ['#btnDemo2', '#btnDemo3'].forEach((id) => { const b = $(id); if (b) b.addEventListener('click', () => { const d = $('#btnDemo'); if (d && !d.disabled) d.click(); }); });
+  $('#btnDemo2').addEventListener('click', () => window.PDApp && window.PDApp.playDemo());
   $$('[data-pick]').forEach((a) => a.addEventListener('click', () => { const k = a.dataset.pick; setTimeout(() => { const s = $(`.source[data-src="${k}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); }, 60); }));
 
   /* ---------- AI logo slots: official files dropped into vendor/logos/ are used; otherwise a neutral lettermark ---------- */
@@ -157,17 +145,212 @@
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add('in'); const f = onIn.get(e.target); if (f) f(); io.unobserve(e.target); }), { threshold: 0.35 }) : null;
   const whenSeen = (el, f) => { if (!io) { el.classList.add('in'); f && f(); return; } if (f) onIn.set(el, f); io.observe(el); };
 
+  /* ---------- The year: scrolling moves the camera through five views of the same data ---------- */
+  function year(A) {
+    const Y = window.PDYear3D, sec = $('#year'), cv = $('#yearCanvas'); if (!Y || !sec) return;
+    const pay = Math.max(...A.ins.map((t) => t.amt)), put = (k, v) => { const e = $(`[data-n="${k}"]`); if (e) e.textContent = v; };
+    put('pay', 'KES ' + n0(pay)); put('half', Math.round(A.lifespan) + ' days'); put('low', 'KES ' + n0(Math.round(A.lowDay.medianBalance / 10) * 10)); put('fdays', A.creditDays + ' days'); put('fcost', 'KES ' + n0(A.creditFees));
+    const wide = matchMedia('(min-width: 960px)');
+    // Scenes lean away from the words: right of them on a wide screen, under them on a phone
+    const views = () => {
+      const w = wide.matches, z = w ? 0.86 : 1, at = (o) => Object.assign({ ox: w ? 0.71 : 0.5, oy: w ? 0.5 : 0.56, x: 0, y: 3, z: 0, labels: 1 }, o, { zoom: o.zoom * z });
+      return [
+        at({ yaw: 0.5, pitch: 0.42, zoom: w ? 0.76 : 0.82, oy: w ? 0.45 : 0.67 }),
+        at({ yaw: -0.92, pitch: 0.24, zoom: 0.92, x: -5, y: 5 }),
+        at({ yaw: 0.1, pitch: 0.38, zoom: 0.86 }),
+        at({ yaw: 0.98, pitch: 0.26, zoom: 0.92, x: 5, y: 3 }),
+        at({ yaw: 0.42, pitch: -0.24, zoom: w ? 0.86 : 0.94, x: w ? 1 : 3, y: 0, labels: 0 }),
+        at({ yaw: 0.5, pitch: 0.48, zoom: w ? 0.7 : 0.8, oy: w ? 0.4 : 0.6 })
+      ];
+    };
+    let V = views(), beat = -1, chosen = -1; const half = Math.round(A.lifespan);
+    const FOCUS = [null, (c) => c.day === 0, (c) => c.day <= half, (c) => c.day >= 24, (c) => c.d.owed > 0, null];
+    const rd = Y.reader($('#yearReader'), A, "Slide through Amani's year, day by day"), copy = $$('.beat', sec);
+    // Tapping a column goes to the walk-through, on that day
+    const v = Y.create(cv, A, { from: Y.reduce ? V[0] : Object.assign({}, V[0], { yaw: 0, pitch: 1.52, labels: 0 }), cam: V[0], onPick: (i) => { if (beat === 5) { rd.show(i); return; } chosen = i; const r = sec.getBoundingClientRect(); window.scrollTo({ top: scrollY + r.bottom - innerHeight, behavior: 'smooth' }); } });
+    rd.bind(v); window.PDHomeYear = v;
+    /* Three ways to look at the same year */
+    const M = (x) => 'KES ' + (x >= 1e6 ? (x / 1e6).toFixed(2) + 'm' : n0(x)), say = $('#yearSay'), kinds = $('#yearKinds'), tabs = $$('[data-view3]', sec);
+    const KN = { 'Eating out & coffee': 'Eating out', 'Groceries & household': 'Groceries', 'Rent & housing': 'Rent', 'Transport & fuel': 'Transport', 'Bills & utilities': 'Bills' };
+    const TOP = [...new Set(A.outs.filter((t) => t.person).map(() => 'people'))].map(() => ({ name: 'Sent to people', of: (t) => t.person }))
+      .concat(A.categories.filter((c) => KN[c.category]).map((c) => ({ name: KN[c.category], of: (t) => !t.person && t.category === c.category })))
+      .map((k) => { const by = new Map(); let sum = 0, n = 0; A.outs.forEach((t) => { if (!k.of(t)) return; const d = t.ts.slice(0, 10); by.set(d, (by.get(d) || 0) + t.amt); sum += t.amt; n++; }); return { name: k.name, by, sum, n }; }).sort((a, b) => b.sum - a.sum);
+    kinds.innerHTML = TOP.map((k, i) => `<button type="button" data-i="${i}" aria-pressed="false">${esc(k.name)}</button>`).join('');
+    let kind = Math.max(0, TOP.findIndex((k) => k.name === 'Eating out'));
+    function look(m) {
+      tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.view3 === m))); kinds.hidden = m !== 'where'; const k = TOP[kind];
+      $$('button', kinds).forEach((b, i) => b.setAttribute('aria-pressed', String(i === kind))); v.show(m, k.by); rd.again(m === 'where' ? k : null);
+      v.aim({ pitch: m === 'left' ? views()[5].pitch : m === 'flow' ? 0.2 : 0.08 }); V[5] = Object.assign({}, views()[5], m === 'left' ? {} : { pitch: m === 'flow' ? 0.2 : 0.08, labels: 0 }); v.aim(V[5]);
+      say.innerHTML = m === 'left' ? 'Height is what she had left at midnight. Below ground, she owed Fuliza.' : m === 'flow' ? `<b class="in">${M(A.totalIn)} in</b>, above ground. <b class="out">${M(A.totalOut)} out</b>, below it.` : `<b class="out">${M(k.sum)}</b> ${k.name === 'Sent to people' ? 'sent to people' : 'on ' + esc(k.name.toLowerCase())}, ${n0(k.n)} payments.`;
+    }
+    /* Hear it: js/sound.js turns each day into a note */
+    const hb = $('#hear'); let stop = null;
+    const hush = () => { if (stop) { const s = stop; stop = null; s(); } hb.setAttribute('aria-pressed', 'false'); $('span', hb).textContent = 'Hear her year'; };
+    hb.hidden = !(window.PDSound && window.PDSound.ok);
+    hb.addEventListener('click', () => {
+      if (stop) { hush(); return; } if (v.mode !== 'left') look('left'); hb.setAttribute('aria-pressed', 'true'); $('span', hb).textContent = 'Stop'; window.pdTrack && pdTrack('Demo played', { with: 'sound' });
+      stop = window.PDSound.play(A, { onDay: (i) => { if (beat !== 5 || document.hidden) hush(); else rd.show(i); }, onEnd: () => { stop = null; hush(); } });
+    }); $('#yearReader').addEventListener('input', hush);
+    const touch = (m) => { hush(); look(m); if (!look.said) { look.said = 1; window.pdTrack && pdTrack('Demo played', { with: 'year views' }); } };
+    tabs.forEach((t) => t.addEventListener('click', () => touch(t.dataset.view3)));
+    kinds.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; kind = +b.dataset.i; touch('where'); });
+    const firstPay = A.daily.findIndex((d) => +d.date.slice(8, 10) === v.payday);
+    function set(b) {
+      if (b === beat) return; beat = b; sec.dataset.beat = b;
+      copy.forEach((c, i) => { c.classList.toggle('on', i === b); c.classList.toggle('past', i < b); c.inert = !Y.reduce && i !== b; });
+      v.focus(FOCUS[b]); v.straighten(); if (b !== 5 && v.mode !== 'left') look('left'); if (b === 5) { look('left'); rd.show(chosen < 0 ? firstPay : chosen); chosen = -1; } else v.pick(-1);
+    }
+    function scroll() {
+      const r = sec.getBoundingClientRect(); sec.style.setProperty('--lift', Math.max(0, r.top - (wide.matches ? 60 : 0)) + 'px'); // keep the reader on screen while the header is showing
+      const run = r.height - innerHeight, p = Y.clamp(-r.top / (run || 1), 0, 1) * 5; if (r.bottom < -200) return;
+      const b = Math.min(5, Math.round(p)), i = Math.min(4, Math.floor(p)), t = p - i, e = t < 0.25 ? 0 : t > 0.75 ? 1 : (t - 0.25) * 2, s = e * e * (3 - 2 * e), o = {};
+      for (const k in V[0]) o[k] = Y.lerp(V[i][k], V[i + 1][k], s); v.aim(o); set(b);
+    }
+    if (Y.reduce) { sec.classList.add('still'); copy.forEach((c) => c.classList.add('on')); v.jump(Object.assign({}, V[0], wide.matches ? {} : { oy: 0.5 })); rd.show(firstPay); beat = 5; look('left'); return; }
+    let q = 0; const on = () => { if (!q) q = requestAnimationFrame(() => { q = 0; scroll(); }); };
+    window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', () => { V = views(); if (beat === 5) look(v.mode); on(); }); scroll();
+  }
+
+  /* ---------- Guess first, then see. Every answer about Amani is followed by the same question about you ---------- */
+  const ME = { guesses: {}, pats: [] };
+  const recall = () => {
+    const el = $('#recall'), g = ME.guesses, bits = []; if (!el) return;
+    if (g.half) bits.push(`that half your pay lasts <b>${esc(g.half)}</b>`); if (g.top) bits.push(`that <b>${esc(g.top)}</b> takes the most after rent`); if (g.fees) bits.push(`that charges cost you <b>${esc(g.fees)}</b> a year`);
+    const list = bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] : bits[0];
+    el.hidden = !bits.length && !ME.pats.length; el.innerHTML = (list ? `<p>You guessed ${list}.</p>` : '') + (ME.pats.length ? `<p>${ME.pats.length} of the 6 patterns sounded like you.</p>` : '') + '<p class="recall-end">Your statement has the answers.</p>';
+    const say = $('#mctaSay'); if (say) say.textContent = bits.length ? 'Were your guesses right?' : ME.pats.length ? 'Is that really you?' : 'Want one of your own?';
+  };
+  function guess(A) {
+    const el = $('#gcard'); if (!el) return; const M = (v) => 'KES\u00a0' + n0(v), cat = (k) => (A.categories.find((c) => c.category === k) || { total: 0 }).total;
+    const half = Math.round(A.lifespan), pay = Math.max(...A.ins.map((t) => t.amt)), ppl = A.people.reduce((s, p) => s + p.total, 0);
+    const tops = [['Eating out', cat('Eating out & coffee')], ['Groceries', cat('Groceries & household')], ['Sending money to people', ppl]], best = tops.slice().sort((a, b) => b[1] - a[1])[0];
+    const opts = [Math.round(A.feesTotal / 10 / 10) * 10, Math.round(A.feesTotal / 3 / 100) * 100, Math.round(A.feesTotal)];
+    const Q = [
+      { q: `${M(pay)} lands on payday. How many days until half of it is gone?`, kind: 'range', right: half,
+        a: (g) => [`${half} days.`, Math.abs(g - half) <= 1 ? 'You read her well.' : g > half ? `You gave her ${g - half} more than she managed.` : `She held on ${half - g} longer than you thought.`],
+        you: ['And you? Half of your pay lasts', ['less than a week', 'about two weeks', 'most of the month'], 'half'] },
+      { q: 'After rent, what took the most of her money this year?', kind: 'pick', items: tops.map((t) => t[0]), right: tops.indexOf(tops.find((t) => t[0] === best[0])),
+        a: (g) => [`${best[0]}: ${M(best[1])}.`, tops[g][0] === best[0] ? 'You saw it coming.' : `More than ${tops[g][0].toLowerCase()}, at ${M(tops[g][1])}.`], bars: tops,
+        you: ['And you? After rent, most of yours goes on', ['food', 'family', 'transport'], 'top'] },
+      { q: 'What did fees and charges cost her over the year?', kind: 'pick', items: opts.map(M), right: 2,
+        a: (g) => [`${M(A.feesTotal)}.`, `${g === 2 ? 'Right.' : 'More than most people guess.'} That is about ${M(A.feesTotal / A.nDays)} every single day, and ${M(A.avoidableTotal)} of it was avoidable.`],
+        you: ['And you? A year of charges probably costs you', ['under KES 2,000', 'around KES 5,000', 'over KES 10,000'], 'fees'] }
+    ];
+    let i = 0, hits = 0;
+    const drain = (g) => { const P = A.drain.filter((d) => d.remaining != null), W = 320, H = 96, x = (d) => 4 + (d / 30) * (W - 8), y = (v) => H - 20 - v * (H - 30), l = P.map((d, k) => `${k ? 'L' : 'M'}${x(d.day).toFixed(1)},${y(d.remaining).toFixed(1)}`).join('');
+      return `<svg class="gviz" viewBox="0 0 ${W} ${H}" role="img" aria-label="What is left of payday, day by day. Half is gone by day ${half}."><path d="${l}L${x(P[P.length - 1].day)},${H - 20}L4,${H - 20}Z" fill="${C.in}" opacity=".16"/><path d="${l}" fill="none" stroke="${C.in}" stroke-width="2.5"/><line x1="${x(half)}" x2="${x(half)}" y1="6" y2="${H - 20}" stroke="${C.out}" stroke-width="2"/><line x1="${x(g)}" x2="${x(g)}" y1="6" y2="${H - 20}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/><text x="4" y="${H - 5}" class="vt">payday</text><text x="${W - 4}" y="${H - 5}" class="vt" text-anchor="end">day 30</text></svg>`; };
+    const dots = () => `<p class="gstep">${Q.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}<span class="sr">Question ${i + 1} of ${Q.length}</span></p>`;
+    const swap = (html, focus) => { el.innerHTML = html; el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal'); if (focus) el.focus({ preventScroll: true }); };
+    function ask(focus) {
+      const c = Q[i]; swap(`${dots()}<h3>${esc(c.q)}</h3>` + (c.kind === 'range' ? `<output class="gout" id="gout">15 days</output><input type="range" class="y3-range" id="grange" min="1" max="30" value="15" style="--at:48.3%" aria-label="Your guess, in days"><div class="btn-row"><button class="btn" type="button" id="glock">Lock it in</button></div>` : `<div class="gpicks">${c.items.map((t, k) => `<button type="button" data-g="${k}">${esc(t)}</button>`).join('')}</div>`), focus);
+      if (c.kind === 'range') { const r = $('#grange'), o = $('#gout'); r.addEventListener('input', () => { o.textContent = r.value + (r.value === '1' ? ' day' : ' days'); r.style.setProperty('--at', ((r.value - 1) / 29) * 100 + '%'); r.setAttribute('aria-valuetext', o.textContent); }); $('#glock').onclick = () => tell(+r.value); }
+      else $$('[data-g]', el).forEach((b) => { b.onclick = () => tell(+b.dataset.g); });
+    }
+    function tell(g) {
+      const c = Q[i], [big, small] = c.a(g); if (c.kind === 'range' ? Math.abs(g - c.right) <= 1 : g === c.right) hits++; if (!i && window.pdTrack) pdTrack('Demo played', { with: 'guess' });
+      const mx = c.bars && Math.max(...c.bars.map((b) => b[1]));
+      swap(`${dots()}<p class="gbig">${esc(big)}</p><p class="gsmall">${esc(small)}</p>${c.kind === 'range' ? drain(g) : ''}${c.bars ? `<div class="gbars">${c.bars.map((b) => `<div><span>${esc(b[0])}</span><i style="--w:${(b[1] / mx) * 100}%"></i><b>${n0(b[1])}</b></div>`).join('')}</div>` : ''}
+        <div class="gyou"><p>${esc(c.you[0])}</p><div class="gpicks small">${c.you[1].map((t) => `<button type="button" data-y="${esc(t)}">${esc(t)}</button>`).join('')}</div><button class="linkbtn" type="button" id="gskip">Not sure</button></div>`, true);
+      const on = (t) => { if (t) ME.guesses[c.you[2]] = t; recall(); i++; if (i < Q.length) ask(true); else end(); };
+      $$('[data-y]', el).forEach((b) => { b.onclick = () => on(b.dataset.y); }); $('#gskip').onclick = () => on(null);
+    }
+    function end() {
+      const mine = Object.keys(ME.guesses).length;
+      swap(`<p class="gbig">${hits} of 3 on Amani.</p><p class="gsmall">${mine ? `You also made ${mine === 1 ? 'a guess' : mine + ' guesses'} about yourself. Your own statement can mark ${mine === 1 ? 'it' : 'them'}.` : 'Most people find their own year harder to guess.'}</p><div class="btn-row"><a class="textlink" href="#try">Check my own year</a><button class="linkbtn" type="button" id="gagain">Play again</button></div>`, true);
+      $('#gagain').onclick = () => { i = 0; hits = 0; ask(true); };
+    }
+    ask(false);
+  }
+
+  /* ---------- Which of these is you? ---------- */
+  (function () {
+    const box = $('#askPats'), bs = $$('.metoo'); if (!box) return;
+    const upd = () => { const n = ME.pats.length; box.innerHTML = n ? `<p><b>${n} of 6 sound${n === 1 ? 's' : ''} like you.</b> Your SMS can tell you if ${n === 1 ? "it's" : "they're"} true, with your own numbers.</p><a class="btn ghost" href="#try">Check if I'm right</a>` : ''; recall(); };
+    bs.forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); ME.pats = on ? ME.pats.concat(b.dataset.me) : ME.pats.filter((x) => x !== b.dataset.me); upd(); }));
+  })();
+
+  /* ---------- One hand of Sort your people ---------- */
+  function hand(A) {
+    const el = $('#hand'); if (!el) return; const ppl = ['MAMA WANJIKU', 'JOSEPH MAINA MECHANIC', 'KEVIN OTIENO', 'ESTHER NJERI'].map((n) => A.people.find((p) => p.name === n)).filter(Boolean);
+    const cats = [['👵', 'Family'], ['🎉', 'Friends'], ['🛵', 'Services'], ['🧺', 'House help']], sum = {}; let i = 0;
+    const tally = () => { const r = Object.entries(sum).sort((a, b) => b[1] - a[1]), mx = r.length ? r[0][1] : 1; return r.length ? `<div class="htally">${r.map(([c, v]) => `<div><span>${(cats.find((x) => x[1] === c) || [''])[0]} ${esc(c)}</span><i style="--w:${Math.max(3, (v / mx) * 100)}%"></i><b>KES ${n0(v / A.monthsEq)} a month</b></div>`).join('')}</div>` : ''; };
+    const JO = ppl.find((p) => /MECHANIC/.test(p.name)), JOB = JO ? A.outs.filter((t) => t.person && t.party === JO.name).map((t) => t.amt) : [];
+    const jobs = () => { const s = $('#jsum'), on = $$('.jobs [aria-pressed="true"]', el).reduce((a, b) => a + JOB[+b.dataset.j], 0), all = JOB.reduce((a, b) => a + b, 0); if (s) s.innerHTML = `Labour <b>KES ${n0(all - on)}</b> · Spare parts <b>KES ${n0(on)}</b>`; };
+    const draw = (focus) => {
+      const p = ppl[i];
+      el.innerHTML = p ? `<div class="hcard" style="--n:${ppl.length - i - 1}"><p class="small muted">${i + 1} of ${ppl.length}</p><h3 tabindex="-1">${esc(tc(p.name))}</h3><p>${p.count} sends, usually KES ${n0(p.typical)}</p><div class="gpicks">${cats.map(([e, c]) => `<button type="button" data-c="${esc(c)}"><span aria-hidden="true">${e}</span> ${esc(c)}</button>`).join('')}</div></div>${tally()}`
+        : `<div class="hcard"><h3 tabindex="-1">One person, two jobs</h3><p>Joseph the mechanic got ${JOB.length} payments. Tap the ones you think were spare parts.</p><div class="jobs">${JOB.map((v, k) => `<button type="button" aria-pressed="false" data-j="${k}">${n0(v)}</button>`).join('')}</div><p class="jsum" id="jsum" role="status"></p><p class="small muted">Do the same for a gardener's wages and farm tools, or a daughter's upkeep and school fees.</p><p><a class="textlink" href="#try">Sort my own people</a> <button class="linkbtn" type="button" id="hagain">Deal again</button></p></div>${tally()}`;
+      if (focus) $('h3', el).focus({ preventScroll: true });
+      $$('[data-c]', el).forEach((b) => { b.onclick = () => { sum[b.dataset.c] = (sum[b.dataset.c] || 0) + p.total; i++; if (i === 1 && window.pdTrack) pdTrack('Demo played', { with: 'sort' }); draw(true); }; });
+      if (!p) { $$('.jobs button', el).forEach((b) => { b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); jobs(); }; }); jobs(); }
+      const ag = $('#hagain'); if (ag) ag.onclick = () => { i = 0; Object.keys(sum).forEach((k) => delete sum[k]); draw(true); };
+    };
+    draw(false);
+  }
+  { const l = $('#later'); if (l) l.href = 'https://wa.me/?text=' + encodeURIComponent('Reminder to self: load my M-PESA statement and see my year. https://pesa.mark.co.ke/#try'); }
+
+  /* ---------- Your turn: paste, and see each SMS recognised here ---------- */
+  (function () {
+    const box = $('#homePaste'), out = $('#mine'), st = $('#homeStatus'); if (!box) return;
+    const SAMPLE = `TIQ4H2KL7S Confirmed.You have received Ksh48,500.00 from ACME DESIGN LTD on 26/9/26 at 9:14 AM New M-PESA balance is Ksh49,180.00. Transaction cost, Ksh0.00.
+
+TIR2B7MX0P Confirmed. Ksh2,350.00 paid to NAIVAS WESTLANDS. on 26/9/26 at 6:41 PM.New M-PESA balance is Ksh46,830.00. Transaction cost, Ksh0.00.
+
+TIS9C3QW1E Confirmed. Ksh1,500.00 sent to WANJIRU KAMAU 0712000486 on 27/9/26 at 7:02 PM. New M-PESA balance is Ksh45,307.00. Transaction cost, Ksh23.00.
+
+TJW3F5YC8L Confirmed. Fuliza M-PESA amount is Ksh640.00. Access Fee charged Ksh6.40. Total Fuliza M-PESA outstanding amount is Ksh646.40 due on 2/11/26.
+
+TJW3F5YC8L Confirmed. Ksh640.00 paid to KPLC PREPAID for account 37185520496 on 3/10/26 at 9:48 PM New M-PESA balance is Ksh0.00. Transaction cost, Ksh0.00.`;
+    const KIND = { credit_draw: ['Fuliza borrowed', 'credit'], credit_repay: ['Fuliza repaid', 'credit'], loan_in: ['Loan taken', 'loan'], loan_repay: ['Loan repaid', 'loan'] };
+    const say = (m, k) => { st.textContent = m; st.className = 'status' + (k ? ' ' + k : ''); };
+    let live = null;
+    function read() {
+      const text = box.value.trim(), sample = text === SAMPLE.trim(); out.hidden = true;
+      if (!text) { say('Paste at least one M-PESA SMS first.', 'err'); box.focus(); return; }
+      let R = null, A = null; try { R = window.PDParse.fromMessages(text, 'pasted'); } catch (e) { /* shown below */ }
+      if (!R || !R.txs.length) { say("We couldn't find a mobile money SMS in that. Copy the whole message, starting from the code.", 'err'); window.pdTrack && pdTrack('Read failed', { why: 'home paste' }); return; }
+      try { A = window.PDAnalyse.analyse(R.txs, {}); } catch (e) { /* too little to analyse */ }
+      const cur = R.txs[0].cur || 'KES', M = (x) => cur + ' ' + Math.round(x).toLocaleString('en-GB'), rows = (A ? A.txs : R.txs).filter((t) => KIND[t.type] || t.dir === 'in' || t.dir === 'out');
+      const span = A ? A.nDays : 1, enough = rows.length >= 20 && span >= 14, fee = rows.reduce((s, t) => s + (t.fee || 0), 0), sum = (d) => rows.filter((t) => t.dir === d && !KIND[t.type]).reduce((s, t) => s + t.amt, 0), fz = rows.filter((t) => t.type === 'credit_draw').reduce((s, t) => s + t.amt, 0);
+      say('');
+      const item = (t, i) => { const k = KIND[t.type], c = k ? k[1] : t.dir; return `<li class="slip ${c}" style="--i:${Math.min(i, 9)}"><span class="slip-in"><b>${k ? '' : t.dir === 'in' ? '+' : '−'}${esc(M(t.amt))}</b><span>${esc(k ? k[0] : tc(t.party || 'Payment'))}</span><em>${esc(k ? 'Overdraft or loan' : t.category || (t.dir === 'in' ? 'Money in' : 'Money out'))}</em></span></li>`; };
+      out.innerHTML = `<h3 tabindex="-1">${rows.length === 1 ? 'We read 1 SMS' : `We read ${n0(rows.length)} ${rows.length > 30 ? 'transactions' : 'SMS'}`}${sample ? ' from the sample' : ''}</h3><ul class="slips">${rows.slice(0, 6).map(item).join('')}</ul>${rows.length > 6 ? `<p class="small muted">And ${n0(rows.length - 6)} more.</p>` : ''}
+        <p class="slip-sum"><span class="in">${esc(M(sum('in')))} in</span><span class="out">${esc(M(sum('out')))} out</span>${fz ? `<span class="credit">${esc(M(fz))} Fuliza</span>` : ''}<span>${esc(M(fee))} in charges</span></p>
+        ${enough ? '<figure class="y3-fig" id="mineYear"></figure><div class="btn-row"><button class="btn" type="button" id="mineTell">Read my full story</button></div>' : `<p>${sample ? 'That is what happens to yours.' : 'That is all it takes.'} The patterns appear when it has a few months to read.</p><div class="btn-row"><a class="btn" href="#start" data-go="pdf">Load my year</a><button class="linkbtn" type="button" id="mineAgain">Paste more SMS</button></div>`}`;
+      out.hidden = false; const h3 = $('h3', out); h3.focus({ preventScroll: true }); out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+      requestAnimationFrame(() => requestAnimationFrame(() => out.classList.add('dealt')));
+      if (enough) { const f = $('#mineYear'); A.provider = R.provider; live = window.PDYear3D && window.PDYear3D.mount(f, A); if (!live) f.remove(); $('#mineTell').onclick = () => window.PDApp && window.PDApp.tell(R); }
+      else { $('#mineAgain').onclick = () => { out.hidden = true; box.focus(); box.select(); }; $('[data-go]', out).onclick = () => setTimeout(() => { const s = $('.source[data-src="pdf"]'); if (s) s.click(); }, 60); }
+      window.pdTrack && pdTrack(sample ? 'Sample read' : 'Data loaded', { route: 'home', kind: 'sms', months: String(Math.max(1, Math.round(span / 30))) });
+    }
+    const go = () => { out.classList.remove('dealt'); read(); };
+    $('#homeRead').addEventListener('click', go); $('#homeSample').addEventListener('click', () => { box.value = SAMPLE; go(); });
+    box.addEventListener('paste', () => setTimeout(go, 30)); // pasting is the decision, so read straight away
+  })();
+
+  /* ---------- Wrapped: three slides standing in depth, turning as the page scrolls ---------- */
+  function fan(A) {
+    const el = $('#fan'); if (!el) return; const M = (v) => 'KES ' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'm' : n0(v)), foot = '<span class="fs-foot">Pesa<i>dithi</i></span>';
+    el.innerHTML = [['out', M(A.feesTotal), 'went on fees and charges'], ['photo', 'The dry week', 'is the pattern of her year'], ['ink', '', 'Her money fingerprint'], ['credit', A.creditDays + ' days', `of ${A.nDays} ended owing Fuliza`], ['mint', Math.round(A.lifespan) + ' days', 'until half of payday is gone']].map(([c, b, t], i) => `<div class="fs ${c}" style="--k:${i - 2}">${b ? `<b>${esc(b)}</b>` : '<canvas width="480" height="480"></canvas>'}<span>${esc(t)}</span>${foot}</div>`).join('');
+    { const c = $('canvas', el), x = c.getContext('2d'), paint = (t) => { x.clearRect(0, 0, 480, 480); window.PDYear3D.ring(x, A, { cx: 240, cy: 240, r: 236, t }); }; paint(reduce ? 1 : 0); if (!reduce) whenSeen(el, () => { const t0 = performance.now(), f = (n) => { const t = Math.min(1, (n - t0) / 2200); paint(1 - Math.pow(1 - t, 2)); if (t < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
+    if (reduce) return; let q = 0; const on = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; el.style.setProperty('--p', (((r.top + r.height / 2) / innerHeight - 0.5) * -2).toFixed(3)); }); };
+    window.addEventListener('scroll', on, { passive: true }); on();
+  }
+
   /* ---------- Minis from the demo year ---------- */
   fetch('demo/demo-mpesa-sms.json').then((r) => r.text()).then((t) => {
     const R = window.PDParse.fromMessages(t, 'demo');
-    const A = window.PDAnalyse.analyse(R.txs, {});
+    // The same 12 months the demo story uses, so every figure here matches it
+    const last = R.txs.map((t) => t.ts).sort().pop().slice(0, 10), from = new Date(last + 'T00:00:00Z'); from.setUTCMonth(from.getUTCMonth() - 12); from.setUTCDate(from.getUTCDate() + 1);
+    const A = window.PDAnalyse.analyse(R.txs, { start: from.toISOString().slice(0, 10) });
     if (!A) return;
+    A.provider = R.provider; year(A); guess(A); hand(A); fan(A);
     const K = (k) => $(`.mbig[data-k="${k}"]`);
     const V = (k) => $(`.mv[data-viz="${k}"]`);
     const card = (k) => $(`.mini[data-m="${k}"]`);
 
     // 1. How long money lasts: payday fills, then drains
-    {
+    if (V('lasts')) {
       const W = 300, H = 128, P = 6; const pts = A.drain.filter((d) => d.remaining != null);
       const x = (d) => P + (d / 30) * (W - 2 * P), y = (v) => H - 18 - v * (H - 34);
       const line = pts.map((d, i) => `${i ? 'L' : 'M'}${x(d.day).toFixed(1)},${y(d.remaining).toFixed(1)}`).join('');
@@ -212,7 +395,7 @@
     }
 
     // 4. The price you paid: one bar, three kinds of cost, the avoidable slice marked
-    {
+    if (V('fees')) {
       const parts = [['Transaction fees', A.txFees, C.fee], ['Fuliza charges', A.creditFees, C.credit], ['Loan costs', A.loanCost, C.loan]].filter((p) => p[1] > 0);
       const tot = parts.reduce((s, p) => s + p[1], 0) || 1; let acc = 0;
       const segs = parts.map(([l, v, c], i) => { const w = (v / tot) * 100; const s = `<span class="seg" style="--w:${w}%;--l:${acc}%;background:${c};--d:${i * 160}ms" title="${esc(l)}"></span>`; acc += w; return s; }).join('');
@@ -250,15 +433,6 @@
       };
       whenSeen(card('ai'), show);
       K('ai').textContent = '5 assistants';
-    }
-
-    // Share card preview
-    {
-      const sc = $('#shareCard');
-      sc.innerHTML = `<div class="sc-top">Amani's year in mobile money</div><div class="sc-big" id="scBig">KES ${n0(A.totalIn)}</div><div class="sc-sub">came in</div>
-        <div class="sc-lines"><div><b>${Math.round(A.lifespan)} days</b><span>until half of payday is gone</span></div><div><b>${A.nDays - A.creditDays} days</b><span>Fuliza-free</span></div><div><b>KES ${n0(A.feesTotal)}</b><span>in charges</span></div></div>
-        <div class="sc-foot"><span class="lock">Pesa<i>dithi</i></span><span>made by Mark Kaigwa · mark.co.ke</span></div>`;
-      whenSeen(sc, () => countTo($('#scBig'), A.totalIn, (v) => 'KES ' + n0(v), 1400));
     }
 
     $$('.mini').forEach((m) => { if (!onIn.has(m)) whenSeen(m); });

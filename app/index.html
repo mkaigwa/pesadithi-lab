@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pesadithi: the story of your mobile money</title>
-<meta name="description" content="Turn your M-PESA statement or money SMS into a story about timing: when money arrives, how fast it goes, when you borrow and what it costs. Runs in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mkaigwa.goatcounter.com; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob: data: https://mkaigwa.goatcounter.com https://cloudflareinsights.com; form-action 'self'; base-uri 'self'">
+<title>Pesadithi: your M-PESA year, with the charges and Fuliza left in</title>
+<meta name="description" content="See what you paid in M-PESA charges, what Fuliza and M-Shwari cost you, and how long payday lasted. Free, and read on your phone, never uploaded.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mkaigwa.goatcounter.com; font-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://mkaigwa.goatcounter.com https://cloudflareinsights.com; form-action 'self'; base-uri 'self'">
 <link rel="canonical" href="https://pesa.mark.co.ke/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pesadithi, from Mark's Lab">
 <meta property="og:title" content="Where did your mobile money go this year?">
-<meta property="og:description" content="Your M-PESA SMSes already know. Turn them into a story about timing, borrowing and fees. Free, and nothing leaves your phone.">
+<meta property="og:description" content="See what you paid in M-PESA charges, what Fuliza and M-Shwari cost you, and how long payday lasted. Free, and read on your phone, never uploaded.">
 <meta property="og:url" content="https://pesa.mark.co.ke/">
 <meta property="og:image" content="https://pesa.mark.co.ke/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -19,6 +19,7 @@
 <meta name="twitter:creator" content="@mkaigwa">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%2316161a%22/%3E%3Cpath d=%22M7 22c4-9 8-12 18-12%22 stroke=%22%2300968f%22 stroke-width=%223.5%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="pesadithi.css">
+<link rel="stylesheet" href="home.css">
 <script src="js/theme.js"></script>
 </head>
 <body>
@@ -63,22 +64,43 @@
 <div class="fxnote" id="fxNote" hidden><div class="wrap fxin"><span class="fxmsg" id="fxMsg"></span><label class="cursel" id="curWrap" title="Show amounts in another currency"><span>Show in</span><select id="curSel"><option value="">KES</option></select></label></div></div>
 <!-- HOME -->
 <section id="v-home" data-v="home">
-  <div class="wrap hero">
-   <div class="hero-copy">
-    <div class="kicker">Your money story, read from your own SMS</div>
-    <h1 class="hero-h">Where did your mobile money go this <span class="rot" id="heroRot" aria-hidden="true"><b class="on">year?</b><b>week?</b><b>month?</b></span><span class="vh">year?</span> <em>Your M-PESA SMSes already know.</em></h1>
-    <p class="lede">Attach your statement or export your text messages to see for yourself.</p>
-    <div class="btn-row" style="margin-top:26px">
-      <button class="btn" id="btnDemo" type="button" disabled>Loading…</button>
-      <a class="btn ghost" href="#start" data-pick="paste">Try with five SMS</a>
+  <!-- THE YEAR: Amani's demo year as a landscape. Scrolling moves the camera; js/home.js drives it. No ask here: value first -->
+  <div class="year" id="year">
+    <div class="year-stage">
+      <canvas id="yearCanvas" role="img" aria-label="Amani's year as a landscape: 363 columns, one per day, in 13 rows, one per pay month. Every row starts tall on payday, the 26th, and slides down to almost nothing by the 25th. The 40 days that ended owing Fuliza hang below the ground in red."></canvas>
+      <div class="wrap year-copy">
+        <div class="beat hero-beat on" data-beat="0">
+          <h1 class="hero-h">Where did your mobile money go this year?</h1>
+          <p class="lede">See the charges, the Fuliza days and what borrowing cost. This is Amani's year: every column is a day, and red ones ended owing Fuliza.</p>
+        </div>
+        <div class="beat" data-beat="1"><h2><b data-n="pay">KES 148,250</b> lands on the 26th.</h2><p>Payday is the tallest day of every month.</p></div>
+        <div class="beat" data-beat="2"><h2>Half of it is gone in <b data-n="half">8 days</b>.</h2><p>Rent, shopping, meals out, and money sent to people.</p></div>
+        <div class="beat" data-beat="3"><h2>About <b data-n="low">KES 11,640</b> is left by the 25th.</h2><p>Every pay month runs down towards the same date.</p></div>
+        <div class="beat" data-beat="4"><h2><b class="owes" data-n="fdays">40 days</b> ended owing Fuliza.</h2><p>They cost her about <span data-n="fcost">KES 697</span>. Red is drawn at a larger scale than green, so you can see it.</p></div>
+        <div class="beat play-beat" data-beat="5"><h2>Go on, play with it.</h2>
+          <div class="views" role="group" aria-label="What the columns show"><button type="button" data-view3="left" aria-pressed="true">What was left</button><button type="button" data-view3="flow" aria-pressed="false">In and out</button><button type="button" data-view3="where" aria-pressed="false">Where it went</button></div>
+          <div class="kinds" id="yearKinds" role="group" aria-label="Kind of spending" hidden></div>
+          <p class="year-say" id="yearSay" role="status"></p>
+          <button class="hear" id="hear" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="pl" d="M8 5.5v13l11-6.5z" fill="currentColor"/><path class="st" d="M7 6h10v12H7z" fill="currentColor"/></svg><span>Hear her year</span></button>
+        </div>
+      </div>
+      <div class="wrap year-foot"><p class="year-hint" id="yearHint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v13M6 12.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll to read her year</p><div class="year-reader" id="yearReader"></div></div>
     </div>
-    <ul class="ticks" aria-label="Privacy">
-      <li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>Stays on your phone</li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>No sign-up</li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Never asks for your PIN</li>
-    </ul>
-   </div>
-   <div class="phonewrap" aria-label="A hand holding an Android phone showing M-PESA SMS in Google Messages. Each one is read and labelled, with running totals underneath">
+  </div>
+
+  <!-- GUESS: three questions about Amani, then the same three about you -->
+  <div class="wrap guess" id="guess" aria-labelledby="guessH">
+    <h2 id="guessH" class="sec-h">How well can you read someone's money?</h2>
+    <div class="gcard" id="gcard" tabindex="-1"></div>
+  </div>
+
+  <!-- READS: the phone, and every wallet it understands -->
+  <div class="reads" aria-labelledby="railsH">
+    <div class="wrap reads-in">
+      <div class="reads-copy"><h2 id="railsH" class="sec-h">It all came from SMS she already had.</h2><p class="lede">Your wallet sends one for every move. Pesadithi reads each message, works out what it was, and keeps the running totals.</p>
+   <div class="hero-nums"><div class="tally4" id="heroTally"></div><p class="cap">Invented SMS, written in the style of M-PESA messages.</p></div>
+      </div>
+    <div class="phonewrap" aria-label="A hand holding an Android phone. Each M-PESA SMS on it is read and labelled">
     <div class="inhand"><img class="handimg" src="img/hand-phone.webp" alt="" width="780" height="1380" decoding="async">
     <div class="devbox" id="devbox"><div class="dev" id="dev" aria-hidden="true">
       <i class="key vol"></i><i class="key pwr"></i>
@@ -93,23 +115,10 @@
     </div>
 
    </div>
-   <div class="hero-nums">
-     <div class="tally4" id="heroTally"></div>
-     <p class="cap">Invented SMS in the style of M-PESA messages, for Amani, a fictional person: salary, a Ziidi saving, a Pochi la Biashara sale, Fuliza, and money moved from Pochi to M-PESA. Each one is recognised and labelled.</p>
-   </div>
-  </div>
-  <div class="trustband" aria-label="How your data is handled">
-    <ul class="wrap tb">
-      <li><span class="tb-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-wifi-off"/></svg></span><div><b>Stays on your device</b><span>Read in your browser, never uploaded. It still works with Wi-Fi and data off.</span></div></li>
-      <li><span class="tb-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-eye-off"/></svg></span><div><b>No account, nothing of yours sent</b><span>No sign-up, no cookies. Visits are counted anonymously; your money data never leaves this page. Close the tab and it's gone, unless you tick "Remember".</span></div></li>
-      <li><span class="tb-ic gh"><img src="vendor/logos/github.png" alt="" width="26" height="26"></span><div><b>Open source</b><span>Every line is public on <a href="https://github.com/mkaigwa/pesadithi-lab" target="_blank" rel="noopener">GitHub</a>, so anyone can check these claims.</span></div></li>
-    </ul>
-  </div>
-  <!-- RAILS: which wallets it reads -->
-  <div class="rails" aria-labelledby="railsH">
-    <div class="wrap">
-      <div class="rails-head"><h2 id="railsH">Reads the mobile money SMS you already get</h2><p class="small muted">No bank login, no API, no app to install. If your wallet sends you an SMS for every move, Pesadithi can read it.</p></div>
-      <ul class="rail-list">
+    </div>
+    <div class="wrap rails-home">
+      <h3 class="sec-h3">Works with</h3>
+      <ul class="rail-list" data-swipe>
         <li class="rail full"><i class="rstat">Full support</i><b class="wl" data-logo="mpesa">M-PESA</b><span class="flags"><i role="img" aria-label="Kenya" title="Kenya">🇰🇪</i></span><span class="rl-logos"><i class="wl wl-sm" data-logo="fuliza">Fuliza</i><i class="wl wl-sm" data-logo="mshwari">M-Shwari</i><i class="wl wl-sm" data-logo="ziidi">Ziidi</i></span><em>SMS and statement PDF, with Fuliza, M-Shwari and Ziidi</em></li>
         <li class="rail beta"><i class="rstat">Beta</i><b class="wl" data-logo="airtel">Airtel Money</b><span class="flags"><i role="img" aria-label="Kenya" title="Kenya">🇰🇪</i><i role="img" aria-label="Uganda" title="Uganda">🇺🇬</i><i role="img" aria-label="Tanzania" title="Tanzania">🇹🇿</i><i role="img" aria-label="Rwanda" title="Rwanda">🇷🇼</i><i role="img" aria-label="Zambia" title="Zambia">🇿🇲</i></span><em>Sends, receipts, withdrawals, fees</em></li>
         <li class="rail beta"><i class="rstat">Beta</i><b class="wl" data-logo="mtn">MTN MoMo</b><span class="flags"><i role="img" aria-label="Uganda" title="Uganda">🇺🇬</i><i role="img" aria-label="Ghana" title="Ghana">🇬🇭</i><i role="img" aria-label="Rwanda" title="Rwanda">🇷🇼</i><i role="img" aria-label="Zambia" title="Zambia">🇿🇲</i></span><em>Sends, receipts, withdrawals, fees</em></li>
@@ -119,37 +128,95 @@
     </div>
   </div>
 
-  <!-- WHAT YOU'LL SEE: live minis drawn from the demo -->
-  <div class="wrap see" aria-labelledby="seeH">
-    <div class="kicker">What you'll see</div>
-    <h2 id="seeH" class="sec-h">6 things your statement never tells you. <em>Shown here with Amani's demo year.</em></h2>
-    <p class="small muted fict">All people in the demo, including Amani, are fictitious. Any resemblance to real persons, living or dead, is purely coincidental. Shops and services are named only to show how payments get labelled; every transaction is invented.</p>
-    <div class="minis" id="minis">
-      <article class="mini" data-m="lasts">
-        <div class="mv" data-viz="lasts" aria-hidden="true"></div>
-        <div class="mn"><b class="mbig" data-k="lasts">…</b><span class="mlab">How long money lasts</span></div>
-        <p class="small muted">How many days until half of each big payment you receive is gone.</p>
+  <!-- PATTERNS: pick the ones that sound like you -->
+  <div class="wrap seen" id="seen" aria-labelledby="seenH">
+    <h2 id="seenH" class="sec-h">Which of these is you?</h2>
+    <p class="lede-s muted">6 patterns that show up again and again in Kenyan wallets. Tap the ones that sound familiar. No judgement.</p>
+    <div class="seen-cards" data-swipe>
+      <article class="seen-card" data-pattern="dry">
+        <img src="img/roles/flat.jpg" alt="" width="960" height="717" loading="lazy">
+        <div class="seen-body">
+          <h3>The dry week</h3>
+          <p>Payday feels like plenty. Then the last week of the month arrives early.</p>
+          <p class="seen-check"><b>Your story checks</b> How many days until half your pay is gone.</p>
+          <p class="seen-tip"><b>Try this</b> On payday, send rent and the must-pays first, before anything else moves. M-PESA Ratiba standing orders can do it for you.</p>
+          <button class="metoo" type="button" aria-pressed="false" data-me="dry"><span aria-hidden="true"></span>That's me<i class="sr">: The dry week</i></button>
+        </div>
       </article>
+      <article class="seen-card" data-pattern="bridge">
+        <img src="img/roles/fuliza.jpg" alt="" width="960" height="717" loading="lazy">
+        <div class="seen-body">
+          <h3>The Fuliza bridge</h3>
+          <p>Nobody talks about it, but most of us use it. Fuliza isn't the problem. Not seeing the pattern is.</p>
+          <p class="seen-check"><b>Your story checks</b> The days you borrow, and what each bridge really cost.</p>
+          <p class="seen-tip"><b>Try this</b> Clear it the day money lands. Safaricom says limits grow with regular use and repaying on time.</p>
+          <button class="metoo" type="button" aria-pressed="false" data-me="bridge"><span aria-hidden="true"></span>That's me<i class="sr">: The Fuliza bridge</i></button>
+        </div>
+      </article>
+      <article class="seen-card" data-pattern="family">
+        <img src="img/roles/first.jpg" alt="" width="960" height="717" loading="lazy">
+        <div class="seen-body">
+          <h3>The family bank</h3>
+          <p>You're the one everyone calls: school fees, a clinic visit, an urgent request from home.</p>
+          <p class="seen-check"><b>Your story checks</b> What share of your money goes to people, and how much arrives as a surprise.</p>
+          <p class="seen-tip"><b>Try this</b> A set amount on a set day is easier to give, and easier to plan around, than a dozen requests.</p>
+          <button class="metoo" type="button" aria-pressed="false" data-me="family"><span aria-hidden="true"></span>That's me<i class="sr">: The family bank</i></button>
+        </div>
+      </article>
+      <article class="seen-card" data-pattern="hustle">
+        <img src="img/roles/hustle.jpg" alt="" width="960" height="717" loading="lazy">
+        <div class="seen-body">
+          <h3>Two wallets, one phone</h3>
+          <p>Customers pay into your Pochi la Biashara, then it blurs with your own money.</p>
+          <p class="seen-check"><b>Your story checks</b> Pochi sales counted as side-hustle income; moves between Pochi and M-PESA left out.</p>
+          <p class="seen-tip"><b>Try this</b> Pay yourself a fixed amount from Pochi each week. Then your story shows what the business really made.</p>
+          <button class="metoo" type="button" aria-pressed="false" data-me="hustle"><span aria-hidden="true"></span>That's me<i class="sr">: Two wallets, one phone</i></button>
+        </div>
+      </article>
+      <article class="seen-card" data-pattern="saveborrow">
+        <img src="img/roles/chama.jpg" alt="" width="960" height="717" loading="lazy">
+        <div class="seen-body">
+          <h3>Saving while borrowing</h3>
+          <p>Money sits in Ziidi, M-Shwari or the chama, while you pay fees to borrow the same week.</p>
+          <p class="seen-check"><b>Your story checks</b> Whether borrowing cost you more than you kept aside.</p>
+          <p class="seen-tip"><b>Try this</b> A small buffer you can reach beats a big one you can't. Keep one week's spending where Fuliza would otherwise step in.</p>
+          <button class="metoo" type="button" aria-pressed="false" data-me="saveborrow"><span aria-hidden="true"></span>That's me<i class="sr">: Saving while borrowing</i></button>
+        </div>
+      </article>
+      <article class="seen-card" data-pattern="fees">
+        <img src="img/roles/sib.jpg" alt="" width="960" height="717" loading="lazy">
+        <div class="seen-body">
+          <h3>The small charges</h3>
+          <p>Sending to Mum and Dad, then they withdraw at the shop in the village: two charges on the same money. KES 23 here, KES 53 there, and it adds up to real money by December.</p>
+          <p class="seen-check"><b>Your story checks</b> Your charges by type, and the ones you could have skipped.</p>
+          <p class="seen-tip"><b>Try this</b> Send home once a month instead of four times, and pay tills directly where you can. A till costs you nothing; sending and withdrawing do.</p>
+          <button class="metoo" type="button" aria-pressed="false" data-me="fees"><span aria-hidden="true"></span>That's me<i class="sr">: The small charges</i></button>
+        </div>
+      </article>
+    </div>
+    <div class="ask" id="askPats" role="status"></div>
+    <p class="small muted">Photos are AI-generated illustrations.</p>
+  </div>
+
+  <!-- SORT: play one hand of Sort your people -->
+  <div class="wrap sorty" aria-labelledby="sortyH">
+    <div><h2 id="sortyH" class="sec-h">Your statement knows names. You know who they are.</h2><p class="lede">Here are 4 people Amani sends money to. Where would you put them?</p></div>
+    <div class="hand" id="hand" aria-live="polite"></div>
+  </div>
+
+  <!-- MORE FINDINGS: live minis drawn from the demo -->
+  <div class="wrap see" aria-labelledby="seeH">
+    <h2 id="seeH" class="sec-h">What you paid. What you owed. What to change.</h2>
+    <div class="minis" id="minis">
       <article class="mini" data-m="cal">
         <div class="mv" data-viz="cal" aria-hidden="true"></div>
         <div class="mn"><b class="mbig" data-k="cal">…</b><span class="mlab">The month inside the month</span></div>
         <p class="small muted">The days you run low, and the date you lean on Fuliza most.</p>
       </article>
-      
-      <article class="mini" data-m="clock">
-        <div class="mv" data-viz="clock" aria-hidden="true"></div>
-        <div class="mn"><b class="mbig" data-k="clock">…</b><span class="mlab">Your money clock</span></div>
-        <p class="small muted">The hours you spend most, including what goes after 10pm.</p>
-      </article>
       <article class="mini" data-m="fees">
-        <div class="mv" data-viz="fees" aria-hidden="true"></div>
         <div class="mn"><b class="mbig" data-k="fees">…</b><span class="mlab">The price you paid</span></div>
-        <p class="small muted">Fees, loan charges and penalties, and the part you could have avoided.</p>
-      </article>
-      <article class="mini" data-m="sort">
-        <div class="mv" data-viz="sort" aria-hidden="true"></div>
-        <div class="mn"><b class="mbig" data-k="sort">…</b><span class="mlab">Sort your people</span></div>
-        <p class="small muted">Your statement knows names. You know relationships. One swipe each.</p>
+        <div class="mv" data-viz="fees" aria-hidden="true"></div>
+        <p class="small muted">Sending, withdrawing, Fuliza and M-Shwari, in one total. And the part you could have kept.</p>
       </article>
       <article class="mini mini-ai" data-m="ai">
         <div class="mn"><b class="mbig" data-k="ai">…</b><span class="mlab">Ask your own AI</span></div>
@@ -167,115 +234,96 @@
         <a class="linkbtn small ai-go" href="#ai">See the prompt it writes</a>
       </article>
     </div>
-    <div class="share-strip">
-      <div class="share-card" id="shareCard" aria-hidden="true"></div>
-      <div>
-        <div class="kicker">And one to share</div>
-        <h3 class="sec-h3">Your year, as a story you can post</h3>
-        <p class="muted">Story mode turns the whole thing into tall slides, Wrapped-style, ready to screen-record for WhatsApp Status, TikTok or Instagram. You choose what's on them. Names never are.</p>
-        <button class="btn" id="btnDemo2" type="button">See Amani's story</button>
-      </div>
+    <div class="btn-row see-go"><button class="btn ghost" id="btnDemo" type="button" disabled>Loading…</button></div>
+  </div>
+
+  <!-- SHARE: three story slides in depth -->
+  <div class="wrap fanwrap" aria-labelledby="fanH">
+    <div class="fan" id="fan" aria-hidden="true"></div>
+    <div>
+      <h2 id="fanH" class="sec-h">Your M-PESA Wrapped, with the charges left in.</h2>
+      <p class="lede">What you paid in charges. The days you owed Fuliza. What borrowing cost per KES 100. And one thing to try next year. Save it as pictures or a video with sound. Amounts start hidden and names never appear.</p>
+      <button class="btn" id="btnDemo2" type="button">Play Amani's</button>
     </div>
   </div>
 
-  <!-- QUESTIONS FIRST: objections before asking for data -->
+  <!-- PROOF -->
   <div class="asks" aria-labelledby="asksH">
-    <div class="wrap">
-      <div class="asks-head">
-        <div>
-          <div class="kicker">Before you hand over anything</div>
-          <h2 id="asksH" class="sec-h">Your mobile money texts are some of the most private things on your phone. <em>So prove it first, then decide.</em></h2>
-        </div>
-        <div class="proof"><span class="tb-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-wifi-off"/></svg></span><div><b>The 20-second test</b> Open this page and pick how you'll load your data, switch off Wi-Fi and mobile data, then load your file. It still works, because there's nowhere for your data to go.</div></div>
+    <div class="wrap asks-two">
+      <div>
+        <h2 id="asksH" class="sec-h">Don't trust it. Switch off your data and test it.</h2>
+        <div class="offline" aria-hidden="true"><div class="off-tile"><svg class="ic lg"><use href="#i-wifi-off"/></svg><span>Wi-Fi<small>Off</small></span></div><div class="off-tile"><svg class="ic lg"><use href="#i-cloud-off"/></svg><span>Mobile data<small>Off</small></span></div><div class="off-tile live"><svg class="ic lg"><use href="#i-check"/></svg><span>Pesadithi<small>Still reading</small></span></div></div>
+        <p class="lede">Choose how you'll load your data, go offline, then load it. It still works, because there's nowhere for your messages to go. No account, no PIN, and the code is <a href="https://github.com/mkaigwa/pesadithi-lab" rel="noopener">open for anyone to check</a>.</p>
       </div>
-      <div class="asks-grid">
-        <div>
-          <h3 class="sec-h3">Start small, go further only if it's worth it</h3>
-          <ol class="ladder">
-            <li><span class="rung">1</span><div><b>Watch the demo</b><small>Amani is invented. You share nothing. 30 seconds.</small></div><button class="lad-act" id="btnDemo3" type="button">Open the demo</button></li>
-            <li><span class="rung">2</span><div><b>Paste five SMS</b><small>Copy five M-PESA SMS and paste them. See them labelled. 1 minute.</small></div><a class="lad-act" href="#start" data-pick="paste">Paste SMS</a></li>
-            <li><span class="rung">3</span><div><b>Load one month</b><small>A statement for last month only. Your first real pattern. 5 minutes.</small></div><a class="lad-act" href="#start" data-pick="pdf">Load a statement</a></li>
-            <li><span class="rung">4</span><div><b>Your whole year</b><small>Twelve months is where the story lives: payday, the dry week, the true cost of Fuliza.</small></div><a class="lad-act" href="#start">Load my year</a></li>
-          </ol>
-        </div>
-        <div class="faq">
-          <h3 class="sec-h3">Questions people ask first</h3>
-          <details open><summary>Does my data leave my phone or laptop?</summary><p>No. The page reads your file inside your browser. There is no server that could receive it and no account. We count anonymous steps, like "story made", to see if the tool works for people; never your amounts, names or messages. Close the tab and it's gone.</p></details>
-          <details><summary>Will Safaricom, my bank or my employer know?</summary><p>No. Pesadithi never contacts anyone. It reads the SMS and statements you already have. It isn't made by or linked to any wallet or bank.</p></details>
-          <details><summary>Why should I trust a stranger's website?</summary><p>You shouldn't have to. Every line is open source on GitHub, the page blocks itself from sending data anywhere, and you can run the offline test above. It's made by <a href="https://mark.co.ke" rel="noopener">Mark Kaigwa</a>, in public.</p></details>
-          <details><summary>Is the PDF password my M-PESA PIN?</summary><p>Never. Statements are locked with a one-off code sent by SMS. Nothing here will ever ask for your PIN. If anything does, close it.</p></details>
-          <details><summary>What if someone picks up my phone afterwards?</summary><p>Nothing stays unless you tick "Remember". Even then only your category labels and targets are kept, with people stored as scrambled codes. "Clear my data" wipes it in two taps.</p></details>
-          <details><summary>I'm a bit embarrassed by my numbers.</summary><p>Most people are. Nobody sees them but you, and the story is about timing, not judgement: when money arrives, how fast it goes, what borrowing costs. It never scolds.</p></details>
-          <details><summary>What if it reads something wrong?</summary><p>You'll see a list of every SMS it couldn't read, and estimates are labelled as estimates. Your official statement is always the final word.</p></details>
-          <details><summary>Is it free? What's the catch?</summary><p>It's free, with no ads and nothing to sell you. It's a lab: an experiment in showing people their own money clearly.</p></details>
-        </div>
+      <div class="faq">
+        <details><summary>Does my data leave my phone or laptop?</summary><p>No. The page reads your file inside your browser. There is no server that could receive it and no account. We count anonymous steps, like "story made", to see if the tool works for people; never your amounts, names or messages. Close the tab and it's gone.</p></details>
+        <details><summary>Will Safaricom, my bank or my employer know?</summary><p>No. Pesadithi never contacts anyone. It reads the SMS and statements you already have. It isn't made by or linked to any wallet or bank.</p></details>
+        <details><summary>Why should I trust a stranger's website?</summary><p>You shouldn't have to. Every line is open source on GitHub, the page blocks itself from sending data anywhere, and you can run the offline test above. It's made by <a href="https://mark.co.ke" rel="noopener">Mark Kaigwa</a>, in public.</p></details>
+        <details><summary>Is the PDF password my M-PESA PIN?</summary><p>Never. Statements are locked with a one-off code sent by SMS. Nothing here will ever ask for your PIN. If anything does, close it.</p></details>
+        <details><summary>What if someone picks up my phone afterwards?</summary><p>Nothing stays unless you tick "Remember". Even then only your category labels and targets are kept, with people stored as scrambled codes. "Clear my data" wipes it in two taps.</p></details>
+        <p class="faq-more"><a href="#more">More questions, and what it can't do</a></p>
       </div>
     </div>
   </div>
 
-  <!-- PATTERNS: which ones are you -->
-  <div class="wrap seen" aria-labelledby="seenH">
-    <div class="kicker">6 patterns in Kenyan wallets</div>
-    <h2 id="seenH" class="sec-h">Most M-PESA stories rhyme. <em>See which ones are yours.</em></h2>
-    <p class="lede-s muted">These show up again and again. Attach your SMSes and Pesadithi tells you which ones are yours, with your own numbers. No judgement, no lectures.</p>
-    <div class="seen-cards" data-swipe>
-      <article class="seen-card" data-pattern="dry">
-        <img src="img/roles/flat.jpg" alt="" width="960" height="717" loading="lazy">
-        <div class="seen-body">
-          <h3>The dry week</h3>
-          <p>Payday feels like plenty. Then the last week of the month arrives early.</p>
-          <p class="seen-check"><b>Your story checks</b> How many days until half your pay is gone.</p>
-          <p class="seen-tip"><b>Try this</b> On payday, send rent and the must-pays first, before anything else moves. M-PESA Ratiba standing orders can do it for you.</p>
-        </div>
-      </article>
-      <article class="seen-card" data-pattern="bridge">
-        <img src="img/roles/fuliza.jpg" alt="" width="960" height="717" loading="lazy">
-        <div class="seen-body">
-          <h3>The Fuliza bridge</h3>
-          <p>Nobody talks about it, but most of us use it. Fuliza isn't the problem. Not seeing the pattern is.</p>
-          <p class="seen-check"><b>Your story checks</b> The days you borrow, and what each bridge really cost.</p>
-          <p class="seen-tip"><b>Try this</b> Clear it the day money lands. Safaricom says limits grow with regular use and repaying on time.</p>
-        </div>
-      </article>
-      <article class="seen-card" data-pattern="family">
-        <img src="img/roles/first.jpg" alt="" width="960" height="717" loading="lazy">
-        <div class="seen-body">
-          <h3>The family bank</h3>
-          <p>You're the one everyone calls: school fees, a clinic visit, an urgent request from home.</p>
-          <p class="seen-check"><b>Your story checks</b> What share of your money goes to people, and how much arrives as a surprise.</p>
-          <p class="seen-tip"><b>Try this</b> A set amount on a set day is easier to give, and easier to plan around, than a dozen requests.</p>
-        </div>
-      </article>
-      <article class="seen-card" data-pattern="hustle">
-        <img src="img/roles/hustle.jpg" alt="" width="960" height="717" loading="lazy">
-        <div class="seen-body">
-          <h3>Two wallets, one phone</h3>
-          <p>Customers pay into your Pochi la Biashara, then it blurs with your own money.</p>
-          <p class="seen-check"><b>Your story checks</b> Pochi sales counted as side-hustle income; moves between Pochi and M-PESA left out.</p>
-          <p class="seen-tip"><b>Try this</b> Pay yourself a fixed amount from Pochi each week. Then your story shows what the business really made.</p>
-        </div>
-      </article>
-      <article class="seen-card" data-pattern="saveborrow">
-        <img src="img/roles/chama.jpg" alt="" width="960" height="717" loading="lazy">
-        <div class="seen-body">
-          <h3>Saving while borrowing</h3>
-          <p>Money sits in Ziidi, M-Shwari or the chama, while you pay fees to borrow the same week.</p>
-          <p class="seen-check"><b>Your story checks</b> Whether borrowing cost you more than you kept aside.</p>
-          <p class="seen-tip"><b>Try this</b> A small buffer you can reach beats a big one you can't. Keep one week's spending where Fuliza would otherwise step in.</p>
-        </div>
-      </article>
-      <article class="seen-card" data-pattern="fees">
-        <img src="img/roles/sib.jpg" alt="" width="960" height="717" loading="lazy">
-        <div class="seen-body">
-          <h3>The small charges</h3>
-          <p>Sending to Mum and Dad, then they withdraw at the shop in the village: two charges on the same money. KES 23 here, KES 53 there, and it adds up to real money by December.</p>
-          <p class="seen-check"><b>Your story checks</b> Your charges by type, and the ones you could have skipped.</p>
-          <p class="seen-tip"><b>Try this</b> Send home once a month instead of four times, and pay tills directly where you can. A till costs you nothing; sending and withdrawing do.</p>
-        </div>
-      </article>
-    </div>
-    <p class="small muted">Photos are AI-generated illustrations. Not financial advice: a clearer view of your own money, so you can decide.</p>
+  <!-- THE ASK: last, and with what they told us along the way -->
+  <div class="wrap closing" id="try" tabindex="-1" aria-labelledby="tryH">
+    <div class="recall" id="recall" hidden></div>
+    <h2 id="tryH" class="sec-h">Now see your own year.</h2>
+    <p class="lede">Ask for your M-PESA statement in the app or on *334#, then load it here. About 5 minutes, on any phone.</p>
+    <div class="btn-row"><a class="btn" href="#start" data-pick="pdf">Load my year</a><a class="btn ghost" id="later" href="https://wa.me/?text=" target="_blank" rel="noopener">Not now, WhatsApp me the link</a></div>
+    <details class="five" id="five"><summary>Only have a minute? Try it with a few SMS, right here</summary>
+      <div class="pastebox" id="pasteBox">
+        <label for="homePaste">Your M-PESA SMS</label>
+        <textarea id="homePaste" name="sms" rows="5" autocomplete="off" spellcheck="false" placeholder="TIQ4H2KL7S Confirmed. You have received Ksh…"></textarea>
+        <div class="btn-row"><button class="btn" id="homeRead" type="button">Read my SMS</button><button class="linkbtn" id="homeSample" type="button">Show me with sample SMS</button></div>
+        <p class="status" id="homeStatus" role="status"></p>
+      </div>
+      <div class="mine" id="mine" hidden></div>
+    </details>
+    <p class="small muted">Free. Read on your device and never sent anywhere. Not financial advice, and not made by or linked to Safaricom, Airtel or MTN. Amani and everyone in her story are invented. <a href="#start">Other ways to load it</a></p>
   </div>
+</section>
+
+<!-- WHAT'S NEW: the public change log and what's next. Keep it in step with CHANGELOG.md. Each entry: date, AI model, what changed -->
+<section id="v-new" data-v="new" hidden><div class="wrap news"><h1>What's new, and what's next</h1><p class="lede">Pesadithi changes because people use it and say what's missing.</p>
+  <h2 class="news-h" id="next">Coming next</h2>
+  <ol class="next-list">
+    <li><b>Your money habits score.</b> One number you can follow month by month, built from things you can see: how long payday lasts, days ending in debt, what borrowing cost and what you kept. Every part shown, and compared only with your own earlier months. It won't be a credit score, and it won't change your Fuliza limit. <span class="stage">In design</span></li>
+    <li><b>Your bank beside your M-PESA.</b> See money move between the two without counting it twice. Starting with one bank. <span class="stage">In design</span></li>
+    <li><b>SMS and a statement for the same months</b>, without counting twice. <span class="stage">On the list</span></li>
+    <li><b>Bigger text and a gentler first visit.</b> <span class="stage">On the list</span></li>
+  </ol>
+  <p class="small muted">No dates promised. What should the score count? <a href="https://x.com/mkaigwa" rel="noopener">Tell Mark on X</a>.</p>
+  <h2 class="news-h">Shipped</h2>
+  <article><h2>The whole picture</h2><p class="small muted ship">Shipped 24 December 2026 · built with Claude Opus 5.6</p><p class="small muted">From a user who shared feedback after loading several years of statements.</p><ul>
+    <li><b>Several statements at once.</b> Add up to 24 M-PESA PDFs, each with its own code. Months that overlap are counted once, and gaps are pointed out.</li>
+    <li><b>Money in, more honestly.</b> You now see how much arrived from bank accounts, and can say if it was your own money moving across.</li>
+    <li><b>What borrowing cost</b>, in your Wrapped: Fuliza and loans side by side, per KES 100 borrowed.</li>
+    <li><b>One thing to try</b>, picked from what cost you most.</li></ul></article>
+  <article><h2>Make it yours</h2><p class="small muted ship">Shipped 24 December 2026 · built with Claude</p><p class="small muted">From a friend and family user who shared feedback.</p><ul>
+    <li><b>One person, several jobs.</b> Split a gardener's wages from farm equipment, or a daughter's upkeep from her school fees, payment by payment.</li>
+    <li><b>Rename any category</b> and give it your own emoji. Everyone in it moves too.</li>
+    <li><b>Change any label, any time.</b> One list of everyone you send money to, not only the last person you sorted.</li>
+    <li><b>A starting point for retirees.</b></li>
+    <li><b>The last six months against the six before</b>, in your budget.</li>
+    <li><b>A labels file</b> you can save, and open on another phone.</li>
+    <li><b>Keep your labels on your phone</b>, so you can close the page and come back.</li>
+    <li>"Parents and family back home" is now "Parents and family".</li></ul></article>
+  <article><h2>A year you can play with</h2><p class="small muted ship">Shipped 24 December 2026 · built with Claude</p><ul>
+    <li>Amani's year in 3D, seen three ways: what was left, in and out, and where it went. You can also hear it.</li>
+    <li>Guess first: three questions about her money, then about yours.</li>
+    <li>Money out is now light red and Fuliza a deeper red. Blue is gone.</li>
+    <li>A new M-PESA Wrapped: guess before you see, find your money fingerprint, and save pictures or a video set to the sound of your own year. Hidden amounts are left out completely.</li></ul></article>
+  <article><h2>New statement layout, and a check of the sums</h2><p class="small muted ship">Shipped 8 to 13 December 2026 · built with Claude</p><ul>
+    <li>Reads the 2026 statement layout as well as the older one.</li>
+    <li>Statement charges are no longer counted twice, and part-paid M-Shwari loans show their real cost.</li>
+    <li>Chama counts as savings. Pochi la Biashara counts as side-hustle income.</li></ul></article>
+  <p><a class="btn ghost" href="#home">Back to the start</a></p></div></section>
+
+<!-- MORE: limits and further questions -->
+<section id="v-more" data-v="more" hidden>
+  <div class="wrap more-top"><h1>Limits and more questions</h1><p class="lede">What Pesadithi can't do yet, said plainly.</p></div>
 
   <div class="wrap">
     <div class="honest">
@@ -291,6 +339,9 @@
   </div>
 
   <!-- SHARED MONEY: roles -->
+  <div class="wrap faq more-faq"><h2 class="sec-h3">More questions</h2><details><summary>I'm a bit embarrassed by my numbers.</summary><p>Most people are. Nobody sees them but you, and the story is about timing, not judgement: when money arrives, how fast it goes, what borrowing costs. It never scolds.</p></details>
+<details><summary>What if it reads something wrong?</summary><p>You'll see a list of every SMS it couldn't read, and estimates are labelled as estimates. Your official statement is always the final word.</p></details>
+<details><summary>Is it free? What's the catch?</summary><p>It's free today, with no ads. This is a prototype, and how people use it shapes what comes next. If a paid version ever comes, it will be plainly marked, and your data will still stay with you.</p></details></div>
   <div class="wrap shared" aria-labelledby="sharedH" hidden>
     <div class="kicker">Shared money <span class="pill beta">In design</span></div>
     <h2 id="sharedH" class="sec-h">Your money is rarely just yours. <em>Pesadithi is learning to tell that story too.</em></h2>
@@ -317,12 +368,13 @@
   </div>
 </section>
 
+
 <!-- START -->
 <section id="v-start" data-v="start" hidden>
   <div class="wrap" style="padding-top:44px;padding-bottom:60px">
     <ol class="stepper" id="stepper" aria-label="Progress"><li class="on" aria-current="step"><span>1</span>Choose how</li><li><span>2</span>Attach</li><li><span>3</span>Your story</li></ol>
     <div class="notice" id="notice" role="status" hidden>Load your data first. Nothing is kept between visits, so after a reload the story needs your file again. If you have just loaded it, press "Tell me my story".</div>
-    <h1>Attach your SMSes</h1>
+    <h1>Load your M-PESA</h1>
     <p class="muted">Start with a few SMS to see how it works. For your whole year, use the M-PESA statement: it works on any phone. Whichever you pick, it's read on this device and never uploaded.</p>
     <div class="getrow" aria-label="What you'll see">
       <div class="get"><svg viewBox="0 0 120 54" aria-hidden="true"><path d="M4 8 C20 10, 26 30, 40 36 S80 44, 116 46" fill="none" stroke="var(--in)" stroke-width="3" stroke-linecap="round"/><path d="M4 8 C20 10, 26 30, 40 36 S80 44, 116 46 L116 52 L4 52Z" fill="var(--in)" opacity=".12"/><line x1="34" y1="4" x2="34" y2="52" stroke="var(--out)" stroke-dasharray="3 3" stroke-width="1.5"/></svg><b>How long your pay lasts</b><span>Day by day, from payday</span></div>
@@ -332,7 +384,7 @@
     <div class="sources" role="group" aria-label="Choose your data source">
       <button class="source" type="button" data-src="shots" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-shot"/></svg></div><h3>Screenshots of your SMS</h3><p class="small muted">Open the M-PESA chat, take a few screenshots, and attach them. The text is read on this device, never uploaded.</p><div class="meta"><span class="pill rec">Easiest on any phone</span><span class="pill">2 minutes</span></div></button>
       <button class="source" type="button" data-src="paste" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-clip"/></svg><span class="keys"><kbd>⌘</kbd><kbd>V</kbd></span></div><h3>Paste a few SMS</h3><p class="small muted">Copy five or more M-PESA SMS from your phone and paste them in. The quickest way to see how it works.</p><div class="meta"><span class="pill">Any phone</span><span class="pill">1 minute</span></div></button>
-      <button class="source" type="button" data-src="pdf" aria-pressed="false"><div class="src-ic"><i class="wl wl-sm" data-logo="mpesa">M-PESA</i><svg class="ic lg" aria-hidden="true"><use href="#i-pdf"/></svg></div><h3>M-PESA statement (PDF)</h3><p class="small muted">The official statement Safaricom emails you, opened with the code they send by SMS.</p><div class="meta"><span class="pill rec">Best for your full year</span><span class="pill">Any phone</span><span class="pill">About 5 minutes</span></div></button>
+      <button class="source" type="button" data-src="pdf" aria-pressed="false"><div class="src-ic"><i class="wl wl-sm" data-logo="mpesa">M-PESA</i><svg class="ic lg" aria-hidden="true"><use href="#i-pdf"/></svg></div><h3>M-PESA statement (PDF)</h3><p class="small muted">The official statement Safaricom emails you, opened with the code they send by SMS.</p><div class="meta"><span class="pill rec">Best for your full year</span><span class="pill">Any phone</span><span class="pill">Add several at once</span><span class="pill">About 5 minutes</span></div></button>
       <button class="source" type="button" data-src="mac" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-phone"/></svg><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg><svg class="ic lg" aria-hidden="true"><use href="#i-laptop"/></svg></div><h3>Messages from a Mac (.json)</h3><p class="small muted">For iPhone users whose texts sync to a Mac. Shows the most detail, including Fuliza and M-Shwari fees.</p><div class="meta"><span class="pill">iPhone + Mac</span><span class="pill risk">Needs Full Disk Access</span></div></button>
       <button class="source" type="button" data-src="android" aria-pressed="false"><div class="src-ic"><svg class="ic lg" aria-hidden="true"><use href="#i-phone"/></svg><svg class="ic lg" aria-hidden="true"><use href="#i-sms"/></svg></div><h3>Android SMS backup (.xml)</h3><p class="small muted">Export your texts with the SMS Backup &amp; Restore app, then load the file here.</p><div class="meta"><span class="pill">Android</span><span class="pill risk">Backup app reads all texts</span></div></button>
       <button class="source" type="button" data-src="momo" aria-pressed="false"><div class="src-ic"><i class="wl wl-sm" data-logo="mtn">MTN MoMo</i><i class="wl wl-sm" data-logo="airtel">Airtel Money</i></div><h3>MTN MoMo or Airtel Money</h3><p class="small muted">Paste or upload your mobile money SMS. Formats differ by country, so some may not be read.</p><div class="meta"><span class="pill beta">Beta</span><span class="pill">🇺🇬 🇬🇭 🇷🇼 🇿🇲 🇰🇪</span></div></button>
@@ -342,13 +394,14 @@
 
     <div id="loader" hidden>
       <div class="kicker" style="margin-top:28px">Step 2 of 3</div>
-      <h2 class="h3">Attach your SMSes</h2>
+      <h2 class="h3">Attach your file or SMS</h2>
       <div class="drop" id="drop">
         <p style="margin:0 0 10px"><b>Drop your file here</b> or</p>
         <label class="btn ghost small" for="file">Choose a file</label>
         <input id="file" type="file" class="sr" accept=".pdf,.json,.xml,.txt,.csv,.png,.jpg,.jpeg,.webp,image/*,application/pdf,application/json,text/xml,text/plain,text/csv" multiple>
         <p class="small muted" id="fileName" style="margin:10px 0 0">PDF statement, screenshots of your SMS, or a JSON, XML, CSV or TXT export. Up to 25 MB.</p>
       </div>
+      <div class="many" id="many" hidden></div>
       <div class="field" id="pwField" hidden>
         <label for="pw">PDF password</label>
         <input id="pw" type="password" autocomplete="off" placeholder="The code Safaricom sent you by SMS" aria-describedby="pwHelp">
@@ -396,9 +449,11 @@
       <div class="setup-step"><span class="sn">2</span><div><h2 class="h3">What does your money look after?</h2><p class="small muted">These become the choices on each card. Tap to turn them on or off.</p>
         <div class="areas" id="areas"></div>
         <form class="addarea" id="addArea"><input id="addAreaIn" maxlength="32" placeholder="Add your own, like Nephew's school fees" aria-label="Add your own category"><button class="btn ghost small" type="submit">Add</button></form>
+        <details class="rename"><summary>Rename a category or change its emoji</summary><form id="rnForm"><label>Category<select id="rnPick"></select></label><label>New name<input id="rnName" maxlength="32" autocomplete="off"></label><label class="rn-e">Emoji<input id="rnEmo" maxlength="12" autocomplete="off"></label><button class="btn ghost small" type="submit">Save</button><span class="small muted" id="rnSaid" role="status"></span></form></details>
         <p class="small muted">Chama or savings group counts as savings. If your chama is a merry-go-round you spend from, add your own category for it, like "Chama merry-go-round", and it counts as spending.</p></div></div>
       <div class="setup-step"><span class="sn">3</span><div><h2 class="h3">Do you run a business or side hustle?</h2><p class="small muted">If yes, each card first asks: business or personal? Swipe right for business, left for personal.</p>
         <div class="yesno" id="bizYN"><button type="button" data-v="1" aria-pressed="false">💼 Yes, I do</button><button type="button" data-v="0" aria-pressed="false">🙋 No, it's all personal</button></div></div></div>
+      <label class="keep"><input type="checkbox" class="keepme"><span><b>Keep my labels on this phone</b><small>So you can close this and come back. Your SMS aren't kept: load them again and your labels return. People are stored as scrambled codes.</small></span></label>
       <div class="btn-row"><button class="btn" id="sortGo" type="button">Start sorting</button><span class="small muted" id="sortGoNote"></span></div>
     </div>
 
@@ -411,8 +466,11 @@
           <div class="btn-row" id="gameCtrls"><button class="btn ghost small" id="gUndo" type="button">↩ Undo</button><button class="btn ghost small" id="gSkip" type="button">Skip for now</button></div>
           <p class="small muted kbdonly">On a keyboard: ← personal, → business, number keys pick a category, S skips, Backspace undoes.</p>
         </div>
-        <aside class="card white tally" aria-label="Running totals"><h2 class="h3" style="font-size:18px">Where it's going so far</h2><div id="tally"><p class="small muted">Nothing sorted yet.</p></div><button class="btn small ghost" id="toBudget" type="button" style="margin-top:14px">Build my budget</button></aside>
+        <aside class="card white tally" aria-label="Running totals"><h2 class="h3" style="font-size:18px">Where it's going so far</h2><div id="tally"><p class="small muted">Nothing sorted yet.</p></div><button class="btn small ghost" id="toBudget" type="button" style="margin-top:14px">Build my budget</button><label class="keep"><input type="checkbox" class="keepme"><span><b>Keep my labels on this phone</b></span></label></aside>
       </div>
+      <div id="splitBox"></div>
+      <details class="everyone" id="everyoneWrap" hidden><summary>See everyone, and change any label</summary><div id="everyone"></div></details>
+      <div class="filebox"><button type="button" class="btn ghost small savefile">Save my labels to a file</button><label class="btn ghost small">Open a labels file<input type="file" id="openFile" accept=".json,application/json"></label><p class="small muted" id="fileSaid" role="status">For another phone, or in case this browser is cleared. It holds scrambled codes, not names.</p></div>
     </div>
   </div>
 </section>
@@ -427,6 +485,7 @@
     <div class="bstack-wrap"><h2 class="h3">A month of spending, by category</h2><div class="bstack" id="bStack" role="img"></div><div class="blegend" id="bLegend"></div></div>
     <div class="bhead"><h2 class="h3">Set a monthly target</h2><p class="small muted">The coloured bar is your monthly average. Type a target and a marker shows where it lands: green if you're under, red if you're over. <span id="bSorted"></span></p></div>
     <div class="blist" id="bList"></div>
+    <section class="halfwrap" id="bHalves" aria-label="Then and now"></section>
     <div class="btn-row" style="margin-top:20px"><button class="btn ghost small" id="bCsv" type="button">Download budget (CSV)</button><button class="btn ghost small" id="bLedger" type="button">Download all transactions (CSV)</button>
       <span class="small" id="dlState" role="status" aria-live="polite"></span>
       <label class="small check"><input type="checkbox" id="remember"> Remember my sorting and targets in this browser (people are stored as scrambled codes, never names)</label></div>
@@ -546,12 +605,12 @@
     <p class="small"><a href="#privacy" id="openLegal">Read the full disclaimer</a></p>
   </div>
 </section>
-  <div class="mcta" id="mcta" hidden><button class="btn ghost" type="button" id="mctaDemo">See a demo</button><a class="btn" href="#start">Attach your SMSes</a></div>
+  <div class="mcta" id="mcta" hidden><span id="mctaSay">Want one of your own?</span><a class="btn" href="#try" id="mctaGo">Show me how</a></div>
 </main>
 
 <footer><div class="wrap btn-row" style="justify-content:space-between;flex-wrap:wrap">
   <span class="credit-line">Pesadithi Lab is a project of <a href="https://mark.co.ke" rel="noopener">Mark Kaigwa</a> (<a href="https://mark.co.ke" rel="noopener">mark.co.ke</a>) · <a href="https://x.com/mkaigwa" rel="noopener">@mkaigwa on X</a> · open source on <a class="gh" href="https://github.com/mkaigwa/pesadithi-lab" rel="noopener"><img src="vendor/logos/github.png" alt="" width="16" height="16">GitHub</a></span>
-  <a class="labback" href="https://mark.co.ke/lab" rel="noopener"><span aria-hidden="true">⚗</span> More experiments in Mark's Lab</a>
+  <p class="log small"><b>Change log</b> <span>24 Dec 2026: several statements at once, what borrowing cost, a year in 3D.</span> <a href="#new">See all, and what's next</a></p><a class="labback" href="https://mark.co.ke/lab" rel="noopener"><span aria-hidden="true">⚗</span> More experiments in Mark's Lab</a>
   <span class="btn-row"><button class="linkbtn" id="btnStoryMode" type="button" data-needs-data hidden>Story mode (vertical)</button><button class="linkbtn" id="btnClear" type="button" hidden>Clear my data</button></span>
   <details class="legal"><summary>Disclaimer</summary>
     <ol>
@@ -568,8 +627,16 @@
 
 <div class="sm" id="sm" hidden role="dialog" aria-modal="true" aria-label="Story mode">
   <div class="frame" id="smFrame"><div class="bar" id="smBar"></div><span class="smdemo" id="smDemo" hidden>Demo · invented data</span><div class="slide" id="smSlide"></div><button class="tapl" id="smPrev" aria-label="Previous slide"></button><button class="tapr" id="smNext" aria-label="Next slide"></button><div class="foot"><span class="lock">Pesa<i>dithi</i></span><span>made by Mark Kaigwa · mark.co.ke</span></div><div class="smcount" id="smCount" hidden aria-hidden="true"></div></div>
-  <div class="ctrl"><div class="walls" role="group" aria-label="Wallpaper"><button type="button" class="wsw" data-wall="auto" aria-pressed="true" aria-label="Colour per slide" title="Colour per slide"></button><button type="button" class="wsw" data-wall="paper" aria-pressed="false" aria-label="Paper white" title="Paper white"></button><button type="button" class="wsw" data-wall="night" aria-pressed="false" aria-label="Night" title="Night"></button><button type="button" class="wsw" data-wall="savannah" aria-pressed="false" aria-label="Savannah gold" title="Savannah gold"></button><button type="button" class="wsw" data-wall="jacaranda" aria-pressed="false" aria-label="Jacaranda" title="Jacaranda"></button><button type="button" class="wsw" data-wall="sunset" aria-pressed="false" aria-label="Sunset" title="Sunset"></button></div><button type="button" id="smHide" aria-pressed="false">Hide amounts</button><button type="button" id="smPlay">Auto-play</button><button type="button" id="smRec" title="Hides these buttons, counts down from 3, then plays once. Press H to show them again.">Record mode</button><button type="button" id="smClose" aria-keyshortcuts="Escape">Close</button></div>
-  <div class="sr" id="smLive" aria-live="polite"></div>
+  <button type="button" id="smSound" class="smx sms" aria-pressed="false" aria-label="Play the sound of this year"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/><path class="nos" d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <button type="button" id="smClose" class="smx" aria-keyshortcuts="Escape" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <div class="ctrl"><div class="smopts" id="smOpts" hidden><div class="walls" role="group" aria-label="Wallpaper"><button type="button" class="wsw" data-wall="auto" aria-pressed="true" aria-label="Colour per slide" title="Colour per slide"></button><button type="button" class="wsw" data-wall="paper" aria-pressed="false" aria-label="Paper white" title="Paper white"></button><button type="button" class="wsw" data-wall="night" aria-pressed="false" aria-label="Night" title="Night"></button><button type="button" class="wsw" data-wall="savannah" aria-pressed="false" aria-label="Savannah gold" title="Savannah gold"></button><button type="button" class="wsw" data-wall="jacaranda" aria-pressed="false" aria-label="Jacaranda" title="Jacaranda"></button><button type="button" class="wsw" data-wall="sunset" aria-pressed="false" aria-label="Sunset" title="Sunset"></button></div><button type="button" id="smRec" title="Hides these buttons, counts down from 3, then plays once. Press H to show them again.">Record mode</button></div><button type="button" id="smMore" aria-expanded="false" aria-controls="smOpts">Look</button><button type="button" id="smPlay">Auto-play</button><button type="button" id="smHide" aria-pressed="false">Hide amounts</button><button type="button" id="smSave" class="smsave">Save</button></div>
+  <div class="smsaid" id="smSaid" role="status"></div>
+  <div class="tray" id="smTray" role="dialog" aria-modal="true" aria-labelledby="shH" hidden><div class="tray-in">
+    <div class="tray-h"><h2 id="shH" tabindex="-1">Take it with you</h2><button type="button" id="shX" class="linkbtn">Back</button></div>
+    <div class="shcards" id="shCards" role="group" aria-label="Slides to save"></div>
+    <label class="keep"><input type="checkbox" id="shHide"><span><b>Leave amounts out</b><small>They're removed from the file, not just blurred.</small></span></label>
+    <div class="btn-row"><button type="button" class="btn" id="shPics">Save 1 picture</button><button type="button" class="btn ghost" id="shFilm">Make a video with sound</button></div>
+    <p class="status" id="shSaid" role="status"></p><div id="shOut"></div></div></div><div class="sr" id="smLive" aria-live="polite"></div>
 </div>
 
 <script src="vendor/d3.min.js" defer></script>
@@ -578,6 +645,8 @@
 <script src="js/merchants.js" defer></script>
 <script src="js/parse.js" defer></script>
 <script src="js/analyse.js" defer></script>
+<script src="js/year3d.js" defer></script>
+<script src="js/sound.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/home.js" defer></script>
 </body>
