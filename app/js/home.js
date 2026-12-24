@@ -22,12 +22,12 @@
       ds.forEach((d, i) => { d.style.cursor = 'pointer'; });
     });
     const bar = document.getElementById('mcta'); if (!bar) return;
-    const ask = document.getElementById('try'), gate = document.getElementById('guess'), foot = document.querySelector('footer');
+    const ask = document.getElementById('try'), gate = document.getElementById('tools'), foot = document.querySelector('footer');
     let ready = false, askIn = false, footIn = false;
     const isHome = () => !location.hash || ['#home', '#', '#try'].includes(location.hash);
     const render = () => { const on = mq.matches && isHome() && ready && !askIn && !footIn; bar.hidden = !mq.matches || !isHome(); bar.classList.toggle('on', on); bar.inert = !on; };
     if ('IntersectionObserver' in window) {
-      // Value first: the bar waits until the guessing game has gone by
+      // Value first: the bar waits until the pictures have gone by
       if (gate) new IntersectionObserver((e) => { ready = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; render(); }).observe(gate);
       if (ask) new IntersectionObserver((e) => { askIn = e[0].isIntersecting; render(); }).observe(ask);
       if (foot) new IntersectionObserver((e) => { footIn = e[0].isIntersecting; render(); }).observe(foot);
@@ -35,10 +35,10 @@
     window.addEventListener('hashchange', render); mq.addEventListener && mq.addEventListener('change', render);
     render();
   })();
-  if (!$('#minis')) return;
+  if (!$('#tools')) return;
+  $('#jumpTools').addEventListener('click', () => { const t = $('#tools'); t.scrollIntoView({ behavior: 'instant', block: 'start' }); t.focus({ preventScroll: true }); });
 
   /* ---------- Demo buttons and route shortcuts ---------- */
-  $('#btnDemo2').addEventListener('click', () => window.PDApp && window.PDApp.playDemo());
   $$('[data-pick]').forEach((a) => a.addEventListener('click', () => { const k = a.dataset.pick; setTimeout(() => { const s = $(`.source[data-src="${k}"]`); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); }, 60); }));
 
   /* ---------- AI logo slots: official files dropped into vendor/logos/ are used; otherwise a neutral lettermark ---------- */
@@ -223,55 +223,6 @@
     el.hidden = !bits.length && !ME.pats.length; el.innerHTML = (list ? `<p>You guessed ${list}.</p>` : '') + (ME.pats.length ? `<p>${ME.pats.length} of the 6 patterns sounded like you.</p>` : '') + '<p class="recall-end">Your statement has the answers.</p>';
     const say = $('#mctaSay'); if (say) say.textContent = bits.length ? 'Were your guesses right?' : ME.pats.length ? 'Is that really you?' : 'Want one of your own?';
   };
-  function guess(A) {
-    const el = $('#gcard'); if (!el) return; const M = (v) => 'KES\u00a0' + n0(v), cat = (k) => (A.categories.find((c) => c.category === k) || { total: 0 }).total;
-    const half = Math.round(A.lifespan), pay = Math.max(...A.ins.map((t) => t.amt)), ppl = A.people.reduce((s, p) => s + p.total, 0);
-    const tops = [['Eating out', cat('Eating out & coffee')], ['Groceries', cat('Groceries & household')], ['Sending money to people', ppl]], best = tops.slice().sort((a, b) => b[1] - a[1])[0];
-    const opts = [Math.round(A.feesTotal / 10 / 10) * 10, Math.round(A.feesTotal / 3 / 100) * 100, Math.round(A.feesTotal)];
-    const Q = [
-      { q: `${M(pay)} lands on payday. How many days until half of it is gone?`, kind: 'range', right: half,
-        a: (g) => [`${half} days.`, Math.abs(g - half) <= 1 ? 'You read her well.' : g > half ? `You gave her ${g - half} more than she managed.` : `She held on ${half - g} longer than you thought.`],
-        you: ['And you? Half of your pay lasts', ['less than a week', 'about two weeks', 'most of the month'], 'half'] },
-      { q: 'After rent, what took the most of her money this year?', kind: 'pick', items: tops.map((t) => t[0]), right: tops.indexOf(tops.find((t) => t[0] === best[0])),
-        a: (g) => [`${best[0]}: ${M(best[1])}.`, tops[g][0] === best[0] ? 'You saw it coming.' : `More than ${tops[g][0].toLowerCase()}, at ${M(tops[g][1])}.`], bars: tops,
-        you: ['And you? After rent, most of yours goes on', ['food', 'family', 'transport'], 'top'] },
-      { q: 'What did fees and charges cost her over the year?', kind: 'pick', items: opts.map(M), right: 2,
-        a: (g) => [`${M(A.feesTotal)}.`, `${g === 2 ? 'Right.' : 'More than most people guess.'} That is about ${M(A.feesTotal / A.nDays)} every single day, and ${M(A.avoidableTotal)} of it was avoidable.`],
-        you: ['And you? A year of charges probably costs you', ['under KES 2,000', 'around KES 5,000', 'over KES 10,000'], 'fees'] }
-    ];
-    let i = 0, hits = 0;
-    const drain = (g) => { const P = A.drain.filter((d) => d.remaining != null), W = 320, H = 96, x = (d) => 4 + (d / 30) * (W - 8), y = (v) => H - 20 - v * (H - 30), l = P.map((d, k) => `${k ? 'L' : 'M'}${x(d.day).toFixed(1)},${y(d.remaining).toFixed(1)}`).join('');
-      return `<svg class="gviz" viewBox="0 0 ${W} ${H}" role="img" aria-label="What is left of payday, day by day. Half is gone by day ${half}."><path d="${l}L${x(P[P.length - 1].day)},${H - 20}L4,${H - 20}Z" fill="${C.in}" opacity=".16"/><path d="${l}" fill="none" stroke="${C.in}" stroke-width="2.5"/><line x1="${x(half)}" x2="${x(half)}" y1="6" y2="${H - 20}" stroke="${C.out}" stroke-width="2"/><line x1="${x(g)}" x2="${x(g)}" y1="6" y2="${H - 20}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/><text x="4" y="${H - 5}" class="vt">payday</text><text x="${W - 4}" y="${H - 5}" class="vt" text-anchor="end">day 30</text></svg>`; };
-    const dots = () => `<p class="gstep">${Q.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}<span class="sr">Question ${i + 1} of ${Q.length}</span></p>`;
-    const swap = (html, focus) => { el.innerHTML = html; el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal'); if (focus) el.focus({ preventScroll: true }); };
-    function ask(focus) {
-      const c = Q[i]; swap(`${dots()}<h3>${esc(c.q)}</h3>` + (c.kind === 'range' ? `<output class="gout" id="gout">15 days</output><input type="range" class="y3-range" id="grange" min="1" max="30" value="15" style="--at:48.3%" aria-label="Your guess, in days"><div class="btn-row"><button class="btn" type="button" id="glock">Lock it in</button></div>` : `<div class="gpicks">${c.items.map((t, k) => `<button type="button" data-g="${k}">${esc(t)}</button>`).join('')}</div>`), focus);
-      if (c.kind === 'range') { const r = $('#grange'), o = $('#gout'); r.addEventListener('input', () => { o.textContent = r.value + (r.value === '1' ? ' day' : ' days'); r.style.setProperty('--at', ((r.value - 1) / 29) * 100 + '%'); r.setAttribute('aria-valuetext', o.textContent); }); $('#glock').onclick = () => tell(+r.value); }
-      else $$('[data-g]', el).forEach((b) => { b.onclick = () => tell(+b.dataset.g); });
-    }
-    function tell(g) {
-      const c = Q[i], [big, small] = c.a(g); if (c.kind === 'range' ? Math.abs(g - c.right) <= 1 : g === c.right) hits++; if (!i && window.pdTrack) pdTrack('Demo played', { with: 'guess' });
-      const mx = c.bars && Math.max(...c.bars.map((b) => b[1]));
-      swap(`${dots()}<p class="gbig">${esc(big)}</p><p class="gsmall">${esc(small)}</p>${c.kind === 'range' ? drain(g) : ''}${c.bars ? `<div class="gbars">${c.bars.map((b) => `<div><span>${esc(b[0])}</span><i style="--w:${(b[1] / mx) * 100}%"></i><b>${n0(b[1])}</b></div>`).join('')}</div>` : ''}
-        <div class="gyou"><p>${esc(c.you[0])}</p><div class="gpicks small">${c.you[1].map((t) => `<button type="button" data-y="${esc(t)}">${esc(t)}</button>`).join('')}</div><button class="linkbtn" type="button" id="gskip">Not sure</button></div>`, true);
-      const on = (t) => { if (t) ME.guesses[c.you[2]] = t; recall(); i++; if (i < Q.length) ask(true); else end(); };
-      $$('[data-y]', el).forEach((b) => { b.onclick = () => on(b.dataset.y); }); $('#gskip').onclick = () => on(null);
-    }
-    function end() {
-      const mine = Object.keys(ME.guesses).length;
-      swap(`<p class="gbig">${hits} of 3 on Amani.</p><p class="gsmall">${mine ? `You also made ${mine === 1 ? 'a guess' : mine + ' guesses'} about yourself. Your own statement can mark ${mine === 1 ? 'it' : 'them'}.` : 'Most people find their own year harder to guess.'}</p><div class="btn-row"><a class="textlink" href="#try">Check my own year</a><button class="linkbtn" type="button" id="gagain">Play again</button></div>`, true);
-      $('#gagain').onclick = () => { i = 0; hits = 0; ask(true); };
-    }
-    ask(false);
-  }
-
-  /* ---------- Which of these is you? ---------- */
-  (function () {
-    const box = $('#askPats'), bs = $$('.metoo'); if (!box) return;
-    const upd = () => { const n = ME.pats.length; box.innerHTML = n ? `<p><b>${n} of 6 sound${n === 1 ? 's' : ''} like you.</b> Your SMS can tell you if ${n === 1 ? "it's" : "they're"} true, with your own numbers.</p><a class="btn ghost" href="#try">Check if I'm right</a>` : ''; recall(); };
-    bs.forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); ME.pats = on ? ME.pats.concat(b.dataset.me) : ME.pats.filter((x) => x !== b.dataset.me); upd(); }));
-  })();
-
   /* ---------- One hand of Sort your people ---------- */
   function hand(A) {
     const el = $('#hand'); if (!el) return; const ppl = ['MAMA WANJIKU', 'JOSEPH MAINA MECHANIC', 'KEVIN OTIENO', 'ESTHER NJERI'].map((n) => A.people.find((p) => p.name === n)).filter(Boolean);
@@ -332,12 +283,46 @@ TJW3F5YC8L Confirmed. Ksh640.00 paid to KPLC PREPAID for account 37185520496 on 
   })();
 
   /* ---------- Wrapped: three slides standing in depth, turning as the page scrolls ---------- */
-  function fan(A) {
-    const el = $('#fan'); if (!el) return; const M = (v) => 'KES ' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'm' : n0(v)), foot = '<span class="fs-foot">Pesa<i>dithi</i></span>';
-    el.innerHTML = [['out', M(A.feesTotal), 'went on fees and charges'], ['photo', 'The dry week', 'is the pattern of her year'], ['ink', '', 'Her money fingerprint'], ['credit', A.creditDays + ' days', `of ${A.nDays} ended owing Fuliza`], ['mint', Math.round(A.lifespan) + ' days', 'until half of payday is gone']].map(([c, b, t], i) => `<div class="fs ${c}" style="--k:${i - 2}">${b ? `<b>${esc(b)}</b>` : '<canvas width="480" height="480"></canvas>'}<span>${esc(t)}</span>${foot}</div>`).join('');
-    { const c = $('canvas', el), x = c.getContext('2d'), paint = (t) => { x.clearRect(0, 0, 480, 480); window.PDYear3D.ring(x, A, { cx: 240, cy: 240, r: 236, t }); }; paint(reduce ? 1 : 0); if (!reduce) whenSeen(el, () => { const t0 = performance.now(), f = (n) => { const t = Math.min(1, (n - t0) / 2200); paint(1 - Math.pow(1 - t, 2)); if (t < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
-    if (reduce) return; let q = 0; const on = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; el.style.setProperty('--p', (((r.top + r.height / 2) / innerHeight - 0.5) * -2).toFixed(3)); }); };
-    window.addEventListener('scroll', on, { passive: true }); on();
+  /* ---------- Six pictures of the demo year, one per tool ---------- */
+  function tiles(A) {
+    const V = (k) => $(`[data-tv="${k}"]`), N = (k, v) => { $(`.tnum[data-t="${k}"]`).textContent = v; }, M = (v) => 'KES ' + n0(v);
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], mon = (s) => MON[+s.slice(5, 7) - 1];
+    const seen = (k) => whenSeen(V(k));
+
+    // Charges: a column a month, stacked by what was charged. The dearest month carries its own label
+    { const F = A.feeMonths.map((m) => ({ m: m.month, s: [m.transaction, m.credit, m.loans + m.penalties] })), sum = (f) => f.s.reduce((a, b) => a + b, 0), mx = Math.max(...F.map(sum)), C3 = ['fee', 'credit', 'loan'];
+      N('price', M(A.feesTotal));
+      const key = [['fee', 'Sending and withdrawing', A.txFees], ['credit', 'Fuliza', A.creditFees], ['loan', 'M-Shwari loans', A.loanCost]];
+      V('price').innerHTML = `<span class="fc">${F.map((f, i) => `<span class="fcol" style="--d:${i * 45}ms">${sum(f) === mx ? `<b>${n0(mx)}</b>` : ''}<span class="fst" style="height:${sum(f) / mx * 100}%">${f.s.map((v, k) => (v ? `<i style="flex:${v};background:var(--${C3[k]})"></i>` : '')).reverse().join('')}</span><small>${mon(f.m)}</small></span>`).join('')}</span>`; seen('price');
+      $('#feeKey').innerHTML = `<span class="kept"><b>${M(A.avoidableTotal)}</b> of it she could have kept</span>` + key.map(([c, l, v]) => `<span><i style="background:var(--${c})"></i><span>${l}</span><b>${n0(v)}</b></span>`).join(''); }
+
+    // Fuliza: a row a month, a square a day, red where the day ended owing
+    { const rows = {}; A.daily.forEach((d) => { (rows[d.date.slice(0, 7)] = rows[d.date.slice(0, 7)] || {})[+d.date.slice(8)] = d.owed > 0; });
+      N('credit', A.creditDays + ' days');
+      V('credit').innerHTML = `<span class="dg">${Object.keys(rows).map((m, i) => `<small>${i % 2 ? '' : mon(m)}</small>${Array.from({ length: 31 }, (_, k) => { const v = rows[m][k + 1]; return `<i${v === undefined ? ' class="no"' : v ? ' class="ow"' : ''}></i>`; }).join('')}`).join('')}</span><span class="dax"><span>1st</span><span>31st</span></span>`; }
+
+    // Budget: the last six months against the six before, for the four lines that moved most
+    { const mid = A.daily[Math.floor(A.daily.length / 2)].date, mo = A.daily.length / 2 / 30.44, by = {}, skip = [...(window.PDMerchants.OWN_MONEY || []), 'People', 'Rent & housing'];
+      A.outs.forEach((t) => { if (skip.includes(t.category) || t.person) return; const r = by[t.category] = by[t.category] || [0, 0]; r[t.ts.slice(0, 10) < mid ? 0 : 1] += t.amt / mo; });
+      const R = Object.entries(by).map(([c, [a, b]]) => ({ c, a, b, d: b - a })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 4), mx = Math.max(...R.flatMap((r) => [r.a, r.b]));
+      N('budget', '6 months v 6 months');
+      V('budget').innerHTML = `<span class="hv">${R.map((r) => `<span class="hr"><span class="hl">${esc(r.c.split(' & ')[0])}</span><span class="hbars"><i style="width:${r.a / mx * 100}%"></i><i class="now" style="width:${r.b / mx * 100}%"></i></span><b class="${r.d > 0 ? 'up' : 'dn'}">${r.d > 0 ? '+' : '−'}${n0(Math.abs(r.d))}</b></span>`).join('')}</span><span class="fkey"><span><i class="k-then"></i>Before</span><span><i class="k-now"></i>Now, KES a month</span></span>`; }
+
+    // People: a ribbon each, as thick as what they were sent
+    { const P = A.people.slice(0, 7), T = P.reduce((s, p) => s + p.total, 0), H = 224, avail = 42; let y0 = (H - avail) / 2;
+      const rowH = H / P.length;
+      N('sort', A.people.length + ' people');
+      const paths = P.map((p, i) => { const w = Math.max(1.5, p.total / T * avail), a = y0 + w / 2; y0 += w; const b = rowH * (i + .5); return `<path d="M0,${a.toFixed(1)}C60,${a.toFixed(1)} 60,${b.toFixed(1)} 120,${b.toFixed(1)}" stroke-width="${w.toFixed(1)}"/>`; }).join('');
+      V('sort').innerHTML = `<span class="rb"><svg viewBox="0 0 120 ${H}" preserveAspectRatio="none">${paths}</svg><span class="rn">${P.map((p) => `<span>${esc(tc(p.name.split(' ').slice(0, 2).join(' ')))}<b>${p.total >= 1e5 ? n0(p.total / 1e3) : (p.total / 1e3).toFixed(1)}k</b></span>`).join('')}</span></span>`; }
+
+    // Wrapped: three slides, fanned
+    V('wrapped').innerHTML = `<span class="wr">${[['out', M(A.feesTotal), 'went on charges'], ['ink', '', 'Her year in a ring'], ['cr', A.creditDays + ' days', 'ended owing Fuliza']].map(([c, b, t]) => `<span class="ws ${c}">${b ? `<b>${b}</b>` : '<canvas width="280" height="280"></canvas>'}<small>${t}</small></span>`).join('')}</span>`;
+    { const c = $('canvas', V('wrapped')); if (c && window.PDYear3D.ring) window.PDYear3D.ring(c.getContext('2d'), A, { cx: 140, cy: 140, r: 136, t: 1 }); }
+
+    // AI: the question, and who it can go to
+    V('ai').innerHTML = `<span class="aq-b">Charges cost me ${M(A.feesTotal)}. Which could I have avoided?</span><span class="aq-b two">What should I change first?</span><span class="aq-l">${Object.keys(AIS).map((k) => `<span class="ai" data-ai="${k}"></span>`).join('')}</span>`;
+    $$('.ai', V('ai')).forEach(fillAi);
+    ['credit', 'budget', 'sort', 'wrapped', 'ai'].forEach(seen);
   }
 
   /* ---------- Minis from the demo year ---------- */
@@ -347,97 +332,7 @@ TJW3F5YC8L Confirmed. Ksh640.00 paid to KPLC PREPAID for account 37185520496 on 
     const last = R.txs.map((t) => t.ts).sort().pop().slice(0, 10), from = new Date(last + 'T00:00:00Z'); from.setUTCMonth(from.getUTCMonth() - 12); from.setUTCDate(from.getUTCDate() + 1);
     const A = window.PDAnalyse.analyse(R.txs, { start: from.toISOString().slice(0, 10) });
     if (!A) return;
-    A.provider = R.provider; year(A); guess(A); hand(A); fan(A);
-    const K = (k) => $(`.mbig[data-k="${k}"]`);
-    const V = (k) => $(`.mv[data-viz="${k}"]`);
-    const card = (k) => $(`.mini[data-m="${k}"]`);
-
-    // 1. How long money lasts: payday fills, then drains
-    if (V('lasts')) {
-      const W = 300, H = 128, P = 6; const pts = A.drain.filter((d) => d.remaining != null);
-      const x = (d) => P + (d / 30) * (W - 2 * P), y = (v) => H - 18 - v * (H - 34);
-      const line = pts.map((d, i) => `${i ? 'L' : 'M'}${x(d.day).toFixed(1)},${y(d.remaining).toFixed(1)}`).join('');
-      const area = `${line}L${x(pts[pts.length - 1].day).toFixed(1)},${H - 18}L${x(0)},${H - 18}Z`;
-      const ls = Math.round(A.lifespan);
-      V('lasts').innerHTML = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="gl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.in}" stop-opacity=".32"/><stop offset="1" stop-color="${C.in}" stop-opacity=".04"/></linearGradient><clipPath id="cl"><rect class="wipe" x="0" y="0" width="${W}" height="${H}"/></clipPath></defs>
-        <g clip-path="url(#cl)"><path d="${area}" fill="url(#gl)"/><path d="${line}" fill="none" stroke="${C.in}" stroke-width="2.4" stroke-linejoin="round"/></g>
-        <line x1="${x(ls)}" x2="${x(ls)}" y1="${y(1) - 4}" y2="${H - 18}" stroke="${C.out}" stroke-width="1.6" stroke-dasharray="3 3" class="half"/>
-        <circle cx="${x(ls)}" cy="${y(0.5)}" r="5" fill="#fff" stroke="${C.out}" stroke-width="2.2" class="half"/>
-        <text x="${x(ls) + 9}" y="${y(0.5) - 8}" class="vt half">half gone</text>
-        <line x1="${P}" x2="${W - P}" y1="${H - 18}" y2="${H - 18}" stroke="${C.line}"/>
-        <text x="${P}" y="${H - 4}" class="vt">payday</text><text x="${W - P}" y="${H - 4}" class="vt" text-anchor="end">day 30</text></svg>`;
-      whenSeen(card('lasts'), () => countTo(K('lasts'), ls, (v) => Math.round(v) + ' days'));
-    }
-
-    // 2. The month inside the month: 31 days, low balance in red, Fuliza days dotted
-    {
-      const dom = A.dom; const mx = Math.max(...dom.map((d) => d.medianBalance)) || 1;
-      const cells = dom.map((d, i) => {
-        const c = i % 7, r = Math.floor(i / 7); const low = 1 - d.medianBalance / mx;
-        const fill = low > 0.75 ? '#f3b8b1' : low > 0.5 ? '#fadcd8' : low > 0.25 ? '#eef3f0' : C.mint;
-        const isLow = d.day === A.lowDay.day;
-        return `<g class="cell" style="--d:${i * 22}ms"><rect x="${c * 42 + 2}" y="${r * 25 + 2}" width="38" height="21" rx="4" fill="${fill}" ${isLow ? `stroke="${C.out}" stroke-width="2"` : ''}/><text x="${c * 42 + 8}" y="${r * 25 + 16}" class="vt ${isLow ? 'b' : ''}">${d.day}</text>${d.creditShare > 0.15 ? `<circle cx="${c * 42 + 33}" cy="${r * 25 + 12}" r="3.4" fill="${C.credit}"/>` : ''}</g>`;
-      }).join('');
-      V('cal').innerHTML = `<svg viewBox="0 0 296 128">${cells}</svg><div class="vkey"><span><i style="background:#f3b8b1"></i>runs low</span><span><i class="dot" style="background:${C.credit}"></i>Fuliza day</span></div>`;
-      const d = A.lowDay.day; const ord = d + (d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th');
-      K('cal').textContent = 'The ' + ord;
-    }
-
-    // 3. Money clock: 24 radial bars, after 10pm in red
-    if (V('clock')){
-      const S = 150, cx = S / 2, cy = S / 2, r0 = 24, r1 = 70; const mx = Math.max(...A.byHour) || 1;
-      const late = (h) => h >= 22 || h < 5;
-      const bars = A.byHour.map((v, h) => {
-        const a = (h / 24) * Math.PI * 2 - Math.PI / 2; const len = 3 + (v / mx) * (r1 - r0);
-        const x1 = cx + Math.cos(a) * r0, y1 = cy + Math.sin(a) * r0, x2 = cx + Math.cos(a) * (r0 + len), y2 = cy + Math.sin(a) * (r0 + len);
-        return `<line class="hb" style="--d:${h * 30}ms" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${late(h) ? C.out : C.brand}" stroke-width="5.2" stroke-linecap="round"/>`;
-      }).join('');
-      V('clock').innerHTML = `<svg viewBox="0 0 ${S} ${S}"><circle cx="${cx}" cy="${cy}" r="${r0 - 6}" fill="${C.mint}"/>${bars}<text x="${cx}" y="${cy - 1}" text-anchor="middle" class="vt">24</text><text x="${cx}" y="${cy + 10}" text-anchor="middle" class="vt">hours</text><text x="${cx}" y="10" text-anchor="middle" class="vt">midnight</text><text x="${cx}" y="${S - 2}" text-anchor="middle" class="vt">noon</text></svg>`;
-      const share = A.habits.lateNightShare * 100;
-      whenSeen(card('clock'), () => countTo(K('clock'), share, (v) => v.toFixed(1) + '% after 10pm'));
-    }
-
-    // 4. The price you paid: one bar, three kinds of cost, the avoidable slice marked
-    if (V('fees')) {
-      const parts = [['Transaction fees', A.txFees, C.fee], ['Fuliza charges', A.creditFees, C.credit], ['Loan costs', A.loanCost, C.loan]].filter((p) => p[1] > 0);
-      const tot = parts.reduce((s, p) => s + p[1], 0) || 1; let acc = 0;
-      const segs = parts.map(([l, v, c], i) => { const w = (v / tot) * 100; const s = `<span class="seg" style="--w:${w}%;--l:${acc}%;background:${c};--d:${i * 160}ms" title="${esc(l)}"></span>`; acc += w; return s; }).join('');
-      V('fees').innerHTML = `<div class="feebar">${segs}</div><div class="feekey">${parts.map(([l, v, c]) => `<span><i style="background:${c}"></i>${esc(l)}<b>${n0(v)}</b></span>`).join('')}</div><div class="avoid"><b>KES ${n0(A.avoidableTotal)}</b> of it was avoidable</div>`;
-      whenSeen(card('fees'), () => countTo(K('fees'), A.feesTotal, (v) => 'KES ' + n0(v)));
-    }
-
-    // 5. Sort your people: names flick into categories
-    if (V('sort')){
-      const ppl = A.people.slice(0, 4); const cats = ['Family support', 'Household and home help', 'Friends and social', 'Work and business'];
-      V('sort').innerHTML = `<div class="deckm">${ppl.map((p, i) => `<div class="pc" style="--i:${i}"><b>${esc(tc(p.name))}</b><small>${p.count} sends · KES ${n0(p.total)}</small></div>`).join('')}</div><div class="chips">${cats.map((c) => `<span>${esc(c)}</span>`).join('')}</div>`;
-      K('sort').textContent = A.people.length + ' people';
-      const deck = $('.deckm', V('sort')); const chips = $$('.chips span', V('sort'));
-      let j = 0;
-      const flick = () => { const cardsEl = $$('.pc', deck); const top = cardsEl[cardsEl.length - 1 - (j % cardsEl.length)]; chips.forEach((c) => c.classList.remove('hit')); const ci = j % chips.length; top.classList.add('out'); chips[ci].classList.add('hit'); setTimeout(() => { top.classList.remove('out'); deck.prepend(top); }, 700); j++; };
-      if (!reduce) whenSeen(card('sort'), () => setInterval(flick, 1900));
-    }
-
-    // 6. Ask your AI: a typed prompt and the size of the summary
-    if (V('ai')){
-      const QS = [
-        ['chatgpt', 'ChatGPT', `Half of each payday is gone in ${Math.round(A.lifespan)} days. What should I change first?`],
-        ['claude', 'Claude', `I was on Fuliza ${A.creditDays} days this year. How do I lean on it less without losing my limit?`],
-        ['gemini', 'Gemini', `Charges cost me KES ${n0(A.feesTotal)}. Which ones could I have avoided?`],
-        ['deepseek', 'DeepSeek', 'Which week of the month should I plan around, and why?'],
-        ['copilot', 'Copilot', 'Give me 3 things to try next month, smallest first.']
-      ];
-      const tEl = $('#aiType'), who = $('#aiWho');
-      const pick = (k) => $$('#aiRow .ai-tile').forEach((t) => t.classList.toggle('on', t.dataset.k === k));
-      let qi = 0, timer = null;
-      const show = () => {
-        const [k, name, q] = QS[qi % QS.length]; pick(k); who.textContent = 'You, in ' + name;
-        if (reduce) { tEl.textContent = q; return; }
-        let i = 0; const f = () => { tEl.textContent = q.slice(0, i); i += 2; if (i <= q.length + 1) timer = setTimeout(f, 30); else timer = setTimeout(() => { qi++; show(); }, 2600); }; f();
-      };
-      whenSeen(card('ai'), show);
-      K('ai').textContent = '5 assistants';
-    }
-
-    $$('.mini').forEach((m) => { if (!onIn.has(m)) whenSeen(m); });
+    A.provider = R.provider; year(A); hand(A);
+    tiles(A);
   }).catch(() => { $$('.mbig').forEach((b) => { if (b.textContent === '…') b.textContent = ''; }); });
 })();

@@ -20,7 +20,7 @@
 <meta name="twitter:creator" content="@mkaigwa">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%2316161a%22/%3E%3Cpath d=%22M7 22c4-9 8-12 18-12%22 stroke=%22%2300968f%22 stroke-width=%223.5%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="pesadithi.css?v=d2ef7e11">
-<link rel="stylesheet" href="home.css?v=bd386ca2">
+<link rel="stylesheet" href="home.css?v=7a020007">
 <script src="js/theme.js?v=3faa21b6"></script>
 </head>
 <body>
@@ -31,12 +31,11 @@
     <a class="demo-badge" id="demoBadge" href="#start" hidden title="This is invented data. Load your own.">Demo data · use mine</a>
     <nav class="nav" aria-label="Main">
       <a href="#home" data-view="home">Home</a>
-      <a href="#start" data-view="start">Load yours</a>
+      <a href="#start" data-view="start">Add my statement</a>
       <a href="#story" data-view="story" data-needs-data hidden>Story</a>
       <a href="#sort" data-view="sort" data-needs-data hidden>Sort people</a>
       <a href="#budget" data-view="budget" data-needs-data hidden>Budget</a>
-      <a href="#ai" data-view="ai">Ask your AI</a>
-      <a href="#privacy" data-view="privacy">Privacy and risks</a>
+      <a href="#ai" data-view="ai">Use your own AI</a>
     </nav>
     <button class="theme-btn" id="themeBtn" type="button" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg></button>
   </div>
@@ -72,7 +71,7 @@
       <div class="wrap year-copy">
         <div class="beat hero-beat on" data-beat="0">
           <h1 class="hero-h">Where did your mobile money go this year?</h1>
-          <p class="lede">See the charges, the Fuliza days and what borrowing cost. This is Amani's year, one column a day.</p>
+          <p class="lede">Every column is one day of Amani's M-PESA.</p>
           <ul class="key"><li><i></i>Money left</li><li><i class="o"></i>Owing Fuliza</li></ul>
         </div>
         <div class="beat" data-beat="1"><h2><b data-n="pay">KES 148,250</b> lands on the 26th.</h2><p>Payday is the tallest day of every month.</p></div>
@@ -86,14 +85,23 @@
           <button class="hear" id="hear" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="pl" d="M8 5.5v13l11-6.5z" fill="currentColor"/><path class="st" d="M7 6h10v12H7z" fill="currentColor"/></svg><span>Hear her year</span></button>
         </div>
       </div>
-      <div class="wrap year-foot"><p class="year-hint" id="yearHint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v13M6 12.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll to read her year</p><div class="year-reader" id="yearReader"></div></div>
+      <div class="wrap year-foot"><p class="year-hint" id="yearHint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v13M6 12.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll to read her year <button type="button" class="jump" id="jumpTools">or see what it cost</button></p><div class="year-reader" id="yearReader"></div></div>
     </div>
   </div>
 
-  <!-- GUESS: three questions about Amani, then the same three about you -->
-  <div class="wrap guess" id="guess" aria-labelledby="guessH">
-    <h2 id="guessH" class="sec-h">How well can you read someone's money?</h2>
-    <div class="gcard" id="gcard" tabindex="-1"></div>
+  <!-- TOOLS: what one statement shows, drawn. Charges lead at full width; every tile opens that tool with the demo year. Pictures first: a title, a number, no descriptions -->
+  <div class="wrap tools" id="tools" tabindex="-1" aria-labelledby="toolsH">
+    <h2 id="toolsH" class="sec-h">What one M-PESA statement can show you</h2>
+    <p class="lede-s muted">This is Amani's year. Tap any picture to open it.</p>
+    <ul class="tool-list">
+      <li class="t-lead"><button type="button" class="tool" data-tool="price"><span class="thead"><span class="tname">What M-PESA charged her</span><svg class="go" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b class="tnum" data-t="price">&nbsp;</b><span class="tviz" data-tv="price" aria-hidden="true"></span><span class="fkey feekeys" id="feeKey"></span></button></li>
+      <li class="t-half"><button type="button" class="tool" data-tool="credit"><span class="thead"><span class="tname">When she owed Fuliza</span><svg class="go" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b class="tnum" data-t="credit">&nbsp;</b><span class="tviz" data-tv="credit" aria-hidden="true"></span></button></li>
+      <li class="t-half"><button type="button" class="tool" data-tool="budget"><span class="thead"><span class="tname">Her budget, then and now</span><svg class="go" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b class="tnum" data-t="budget">&nbsp;</b><span class="tviz" data-tv="budget" aria-hidden="true"></span></button></li>
+      <li class="t-third"><button type="button" class="tool" data-tool="sort"><span class="thead"><span class="tname">Who she sent money to</span><svg class="go" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b class="tnum" data-t="sort">&nbsp;</b><span class="tviz" data-tv="sort" aria-hidden="true"></span></button></li>
+      <li class="t-third"><button type="button" class="tool" data-tool="wrapped"><span class="thead"><span class="tname">Her M-PESA Wrapped</span><svg class="go" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b class="tnum" data-t="wrapped">Pictures or video</b><span class="tviz" data-tv="wrapped" aria-hidden="true"></span></button></li>
+      <li class="t-third"><button type="button" class="tool" data-tool="ai"><span class="thead"><span class="tname">Questions for her own AI</span><svg class="go" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b class="tnum" data-t="ai">No names shared</b><span class="tviz" data-tv="ai" aria-hidden="true"></span></button></li>
+    </ul>
+    <div class="btn-row see-go"><a class="btn" href="#start" data-pick="pdf">Add my statement</a><button class="btn ghost" id="btnDemo" type="button" disabled>Loading…</button></div>
   </div>
 
   <!-- READS: the phone, and every wallet it understands -->
@@ -206,56 +214,13 @@
     <div class="hand" id="hand" aria-live="polite"></div>
   </div>
 
-  <!-- MORE FINDINGS: live minis drawn from the demo -->
-  <div class="wrap see" aria-labelledby="seeH">
-    <h2 id="seeH" class="sec-h">What you paid. What you owed. What to change.</h2>
-    <div class="minis" id="minis">
-      <article class="mini" data-m="cal">
-        <div class="mv" data-viz="cal" aria-hidden="true"></div>
-        <div class="mn"><b class="mbig" data-k="cal">…</b><span class="mlab">The month inside the month</span></div>
-        <p class="small muted">The days you run low, and the date you lean on Fuliza most.</p>
-      </article>
-      <article class="mini" data-m="fees">
-        <div class="mn"><b class="mbig" data-k="fees">…</b><span class="mlab">The price you paid</span></div>
-        <div class="mv" data-viz="fees" aria-hidden="true"></div>
-        <p class="small muted">Sending, withdrawing, Fuliza and M-Shwari, in one total. And the part you could have kept.</p>
-      </article>
-      <article class="mini mini-ai" data-m="ai">
-        <div class="mn"><b class="mbig" data-k="ai">…</b><span class="mlab">Ask your own AI</span></div>
-        <p class="small muted">Pesadithi writes the question and a short, anonymised summary of your year. You paste both into the assistant you already use, free or paid, and it tells you what to change.</p>
-        <div class="mv mv-ai" data-viz="ai">
-          <div class="ai-row" id="aiRow"></div>
-          <div class="ai-chat"><div class="ai-who" id="aiWho">You, in ChatGPT</div><div class="ai-bubble"><span id="aiType"></span><i class="caret"></i></div><div class="ai-att" id="aiAtt"><span class="ai-clip" aria-hidden="true">+</span><span>Amani's summary attached</span></div></div>
-        </div>
-        <dl class="ai-facts">
-          <div><dt>Goes with it</dt><dd>Totals, categories, Fuliza days, charges and patterns by week.</dd></div>
-          <div><dt>Stays on your phone</dt><dd>People's names, phone numbers and the SMS text itself.</dd></div>
-          <div><dt>Fits a free plan</dt><dd>About a page of text, so it works on the free version of all five.</dd></div>
-          <div><dt>4 quick choices</dt><dd>Your assistant, free or paid, how deep, and what you share. Safest options are already set.</dd></div>
-        </dl>
-        <a class="linkbtn small ai-go" href="#ai">See the prompt it writes</a>
-      </article>
-    </div>
-    <div class="btn-row see-go"><button class="btn ghost" id="btnDemo" type="button" disabled>Loading…</button></div>
-  </div>
-
-  <!-- SHARE: three story slides in depth -->
-  <div class="wrap fanwrap" aria-labelledby="fanH">
-    <div class="fan" id="fan" aria-hidden="true"></div>
-    <div>
-      <h2 id="fanH" class="sec-h">Your M-PESA Wrapped, with the charges left in.</h2>
-      <p class="lede">What you paid in charges. The days you owed Fuliza. What borrowing cost per KES 100. And one thing to try next year. Save it as pictures or a video with sound. Amounts start hidden and names never appear.</p>
-      <button class="btn" id="btnDemo2" type="button">Play Amani's</button>
-    </div>
-  </div>
-
   <!-- PROOF -->
   <div class="asks" aria-labelledby="asksH">
     <div class="wrap asks-two">
       <div>
-        <h2 id="asksH" class="sec-h">Don't trust it. Switch off your data and test it.</h2>
+        <h2 id="asksH" class="sec-h">Don't trust it. Test it offline.</h2>
         <div class="offline" aria-hidden="true"><div class="off-tile"><svg class="ic lg"><use href="#i-wifi-off"/></svg><span>Wi-Fi<small>Off</small></span></div><div class="off-tile"><svg class="ic lg"><use href="#i-cloud-off"/></svg><span>Mobile data<small>Off</small></span></div><div class="off-tile live"><svg class="ic lg"><use href="#i-check"/></svg><span>Pesadithi<small>Still reading</small></span></div></div>
-        <p class="lede">Choose how you'll load your data, go offline, then load it. It still works, because there's nowhere for your messages to go. No account, no PIN, and the code is <a href="https://github.com/mkaigwa/pesadithi-lab" rel="noopener">open for anyone to check</a>.</p>
+        <p class="lede">Open the page, switch off your data, then add your statement. It still works, because there's nowhere for your messages to go. No account, no PIN, and the code is <a href="https://github.com/mkaigwa/pesadithi-lab" rel="noopener">open for anyone to check</a>.</p>
       </div>
       <div class="faq">
         <details><summary>Does my data leave my phone or laptop?</summary><p>No. The page reads your file inside your browser. There is no server that could receive it and no account. We count anonymous steps, like "story made", to see if the tool works for people; never your amounts, names or messages. Close the tab and it's gone.</p></details>
@@ -272,8 +237,8 @@
   <div class="wrap closing" id="try" tabindex="-1" aria-labelledby="tryH">
     <div class="recall" id="recall" hidden></div>
     <h2 id="tryH" class="sec-h">Now see your own year.</h2>
-    <p class="lede">Ask for your M-PESA statement in the app or on *334#, then load it here. About 5 minutes, on any phone.</p>
-    <div class="btn-row"><a class="btn" href="#start" data-pick="pdf">Load my year</a><a class="btn ghost" id="later" href="https://wa.me/?text=" target="_blank" rel="noopener">Not now, WhatsApp me the link</a></div>
+    <p class="lede">Ask for your M-PESA statement in the app or on *334#, then add it here. About 5 minutes, on any phone.</p>
+    <div class="btn-row"><a class="btn" href="#start" data-pick="pdf">Add my statement</a><a class="btn ghost" id="later" href="https://wa.me/?text=" target="_blank" rel="noopener">Not now, WhatsApp me the link</a></div>
     <details class="five" id="five"><summary>Only have a minute? Try it with a few SMS, right here</summary>
       <div class="pastebox" id="pasteBox">
         <label for="homePaste">Your M-PESA SMS</label>
@@ -283,7 +248,7 @@
       </div>
       <div class="mine" id="mine" hidden></div>
     </details>
-    <p class="small muted">Free. Read on your device and never sent anywhere. Not financial advice, and not made by or linked to Safaricom, Airtel or MTN. Amani and everyone in her story are invented. <a href="#start">Other ways to load it</a></p>
+    <p class="small muted">Free. Read on your device and never sent anywhere. Not financial advice, and not made by or linked to Safaricom, Airtel or MTN. Amani and everyone in her story are invented. <a href="#start">Other ways to add it</a></p>
   </div>
 </section>
 
@@ -301,6 +266,8 @@
   <article><h2>Easier to read at any size</h2><p class="small muted ship">Shipped 24 December 2026 · built with Claude Opus 5.6</p><ul>
     <li><b>The 3D year fits your screen.</b> The chart now keeps clear of the words on laptops, tablets and phones held sideways, with a small key to its colours.</li>
     <li><b>Quicker to load.</b> The statement comes first, with a short cut if you already have the PDF.</li>
+    <li><b>A home page led by pictures.</b> Charges, Fuliza days, budget, people, Wrapped and AI questions, each drawn from the demo year. Tap one to open it.</li>
+    <li>Shorter: the guessing game and repeated sections are gone.</li>
     <li>A new picture when you share the link.</li></ul></article>
   <article><h2>The whole picture</h2><p class="small muted ship">Shipped 24 December 2026 · built with Claude Opus 5.6</p><p class="small muted">From a user who shared feedback after loading several years of statements.</p><ul>
     <li><b>Several statements at once.</b> Add up to 24 M-PESA PDFs, each with its own code. Months that overlap are counted once, and gaps are pointed out.</li>
@@ -379,8 +346,8 @@
 <section id="v-start" data-v="start" hidden>
   <div class="wrap" style="padding-top:44px;padding-bottom:60px">
     <ol class="stepper" id="stepper" aria-label="Progress"><li class="on" aria-current="step"><span>1</span>Choose how</li><li><span>2</span>Attach</li><li><span>3</span>Your story</li></ol>
-    <div class="notice" id="notice" role="status" hidden>Load your data first. Nothing is kept between visits, so after a reload the story needs your file again. If you have just loaded it, press "Tell me my story".</div>
-    <h1>Load your M-PESA</h1>
+    <div class="notice" id="notice" role="status" hidden>Add your statement first. Nothing is kept between visits, so after a reload the story needs your file again. If you have just loaded it, press "Tell me my story".</div>
+    <h1>Add your M-PESA statement</h1>
     <p class="muted">For your whole year, use your M-PESA statement. For a quick look, a few SMS will do. Either way it's read on this device and never uploaded.</p>
     <div class="getrow" aria-label="What you'll see">
       <div class="get"><svg viewBox="0 0 120 54" aria-hidden="true"><path d="M4 8 C20 10, 26 30, 40 36 S80 44, 116 46" fill="none" stroke="var(--in)" stroke-width="3" stroke-linecap="round"/><path d="M4 8 C20 10, 26 30, 40 36 S80 44, 116 46 L116 52 L4 52Z" fill="var(--in)" opacity=".12"/><line x1="34" y1="4" x2="34" y2="52" stroke="var(--out)" stroke-dasharray="3 3" stroke-width="1.5"/></svg><b>How long your pay lasts</b><span>Day by day, from payday</span></div>
@@ -505,7 +472,7 @@
 <!-- AI -->
 <section id="v-ai" data-v="ai" hidden>
   <div class="wrap" style="padding-top:44px;padding-bottom:60px">
-    <div class="kicker">Ask your AI</div>
+    <div class="kicker">Use your own AI</div>
     <h1>Take your story to the AI you already use</h1>
     <p class="muted">This builds a short summary of totals and patterns, with no people's names, phone numbers or message text, plus a prompt written for you. Four quick choices, already set to the safest options; change any of them.</p>
     <div class="ai-empty" id="aiEmpty" hidden><b>This page writes a prompt from your money story, so it needs one first.</b><span>Try it with Amani's demo year, or load your own statement. It takes about a minute either way.</span><div class="btn-row"><button class="btn small" id="aiDemo" type="button">Use the demo</button><a class="btn ghost small" href="#start">Load my data</a></div></div>
@@ -621,7 +588,7 @@
 <footer><div class="wrap btn-row" style="justify-content:space-between;flex-wrap:wrap">
   <span class="credit-line">Pesadithi Lab is a project of <a href="https://mark.co.ke" rel="noopener">Mark Kaigwa</a> (<a href="https://mark.co.ke" rel="noopener">mark.co.ke</a>) · <a href="https://x.com/mkaigwa" rel="noopener">@mkaigwa on X</a> · open source on <a class="gh" href="https://github.com/mkaigwa/pesadithi-lab" rel="noopener"><img src="vendor/logos/github.png" alt="" width="16" height="16">GitHub</a></span>
   <p class="log small"><b>Change log</b> <span>24 Dec 2026: several statements at once, what borrowing cost, a year in 3D.</span> <a href="#new">See all, and what's next</a></p><a class="labback" href="https://mark.co.ke/lab" rel="noopener"><span aria-hidden="true">⚗</span> More experiments in Mark's Lab</a>
-  <span class="btn-row"><button class="linkbtn" id="btnStoryMode" type="button" data-needs-data hidden>Story mode (vertical)</button><button class="linkbtn" id="btnClear" type="button" hidden>Clear my data</button></span>
+  <span class="btn-row"><a class="linkbtn" href="#privacy">Privacy and risks</a><button class="linkbtn" id="btnStoryMode" type="button" data-needs-data hidden>Story mode (vertical)</button><button class="linkbtn" id="btnClear" type="button" hidden>Clear my data</button></span>
   <details class="legal"><summary>Disclaimer</summary>
     <ol>
       <li><b>Not financial advice.</b> Pesadithi Lab shows patterns in your own records. It is not financial, legal, tax or credit advice, and nothing on it is a recommendation to borrow, save, invest or change provider. Speak to a qualified professional before making financial decisions.</li>
@@ -657,7 +624,7 @@
 <script src="js/analyse.js?v=de44f30b" defer></script>
 <script src="js/year3d.js?v=c57e7742" defer></script>
 <script src="js/sound.js?v=6ddaa86f" defer></script>
-<script src="js/app.js?v=f6f988ee" defer></script>
-<script src="js/home.js?v=533095e6" defer></script>
+<script src="js/app.js?v=6289afc0" defer></script>
+<script src="js/home.js?v=b0443d02" defer></script>
 </body>
 </html>

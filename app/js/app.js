@@ -301,6 +301,16 @@
     $('#story').innerHTML = ''; setDataUI(true); resetGame(); S.targets = store.get('targets') || {};
   }
 
+  // Open one tool: on the person's own data if it's loaded, otherwise on the demo year
+  const openTool = (t) => { if (t === 'wrapped') { if (S.A) { go('story'); setTimeout(openStoryMode, 120); } else window.PDApp.playDemo(); return; } if (t === 'price' || t === 'credit') { go('story'); setTimeout(() => { const a = $(`#chapterNav a[data-ch="${t}"]`); if (a) a.click(); }, 120); } else go(t); };
+  $$('.tool').forEach((b) => b.addEventListener('click', async () => {
+    const t = b.dataset.tool; window.pdTrack && pdTrack('Tool opened', { tool: t });
+    if (S.A || t === 'wrapped') { if (S.A) renderStory(); openTool(t); return; }
+    if (S.busy) return; S.busy = true; b.setAttribute('aria-busy', 'true');
+    try { S.raw = P.fromMessages(await (await fetch('demo/demo-mpesa-sms.json')).text(), 'demo'); S.demo = true; S.period = 12; compute(); renderStory(); openTool(t); window.pdTrack && pdTrack('Demo opened'); }
+    catch (err) { $('.tnum', b).textContent = "Didn't load. Tap again"; }
+    finally { S.busy = false; b.removeAttribute('aria-busy'); }
+  }));
   $('#btnDemo').addEventListener('click', async (e) => {
     if (S.busy) return; S.busy = true; e.target.setAttribute('aria-busy', 'true'); e.target.textContent = 'Loading the demo…';
     try { const t = await (await fetch('demo/demo-mpesa-sms.json')).text(); S.raw = P.fromMessages(t, 'demo'); S.demo = true; S.period = 12; compute(); go('story'); window.pdTrack && pdTrack('Demo opened'); }
@@ -641,7 +651,7 @@
     if (done) return '';
     const amt = [['0', 'Nothing, glad it\'s free'], ['200', 'KES 200'], ['499', 'KES 499'], ['1000', 'KES 1,000'], ['3000', 'KES 3,000']];
     const cad = [['once', 'Once'], ['year', 'Every year'], ['month', 'Every month']];
-    const use = ['How long money lasts', 'Fuliza and borrowing', 'Where it goes', 'The patterns', 'Fees and charges', 'Sorting my people', 'The story to share', 'Budget', 'Ask your AI'];
+    const use = ['How long money lasts', 'Fuliza and borrowing', 'Where it goes', 'The patterns', 'Fees and charges', 'Sorting my people', 'The story to share', 'Budget', 'Use your own AI'];
     return `<section class="worth" id="worth" aria-labelledby="worth-h"><div class="k">Before you go</div><h2 id="worth-h">What was this worth to you?</h2>
       <p class="muted">Pesadithi is free. Your honest answer shapes what stays free and what gets built next. It's anonymous, and it contains none of your money data.</p>
       <p class="wq"><b>If it weren't free, what would you pay?</b></p><div class="choices opts wamt" data-w="amount">${amt.map(([v, l]) => `<button type="button" data-a="${v}" aria-pressed="false"><b>${l}</b></button>`).join('')}</div>

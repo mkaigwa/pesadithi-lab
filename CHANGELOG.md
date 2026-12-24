@@ -5,6 +5,7 @@ The public version is on the site under "What's new". Keep the two in step. Each
 ## 24 December 2026 (second release), built with Claude Opus 5.6
 - The 3D year measures the space its words leave and fits itself there, so the two no longer collide on squarer laptop windows, tablets or phones held sideways. A key explains the colours.
 - Loading page: the statement comes first, with a "Choose the PDF" short cut above the instructions; less used routes fold away.
+- A home page led by pictures: charges, Fuliza days, budget, people, Wrapped and AI questions, each drawn from the demo year and opening its tool. The guessing game and repeated sections are gone; the menu says "Add my statement" and "Use your own AI".
 - New link preview picture and title. "Attach SMS" in the menu is now "Load yours".
 
 ## 24 December 2026, built with Claude Opus 5.6
