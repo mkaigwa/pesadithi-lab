@@ -3,7 +3,8 @@
   "private": true,
   "description": "Tests for Pesadithi. The app itself has no build step and no dependencies.",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "stamp": "node tools/stamp/stamp.js"
   },
   "engines": { "node": ">=20" }
 }
