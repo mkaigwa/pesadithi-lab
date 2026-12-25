@@ -298,7 +298,7 @@
     S.A = AN.analyse(S.raw.txs, { start: periodRange().start });
     S.A.provider = S.raw.provider;
     { let pf = ''; try { pf = localStorage.getItem('pesadithi:fx') || ''; } catch (e) { /* fine */ } window.PD_FX = pf && pf !== S.A.cur && FX[pf] && FX[S.A.cur] ? { from: S.A.cur, to: pf, rate: FX[pf] / FX[S.A.cur] } : null; const cs = $('#curSel'); if (cs) cs.dataset.nat = ''; }
-    $('#story').innerHTML = ''; setDataUI(true); resetGame(); S.targets = store.get('targets') || {};
+    $('#story').innerHTML = ''; setDataUI(true); resetGame(); S.targets = freshTargets(store.get('targets'));
   }
 
   // Open one tool: on the person's own data if it's loaded, otherwise on the demo year
@@ -691,8 +691,9 @@
     ['Church or community leader', '⛪', ['Household and home help', 'Church and giving', 'Parents and family', 'Gifts and celebrations', 'Chama or savings group', 'Services and transport'], false],
     ['Retiree', '🌿', ['Household and home help', 'Parents and family', 'Health and care', 'Church and giving', 'Services and transport', 'Gifts and celebrations'], false]
   ];
-  const EMO = Object.fromEntries(AREAS.concat(BIZ).concat([['Business or side hustle', '💼'], ['Family support', '👪'], ['Work and business', '💼'], ['Giving and community', '🙏'], ['Savings group or chama', '🤝']]));
+  const EMO = Object.fromEntries(AREAS.concat(BIZ).concat([['Business or side hustle', '💼'], ['Family support', '👪'], ['Work and business', '💼'], ['Giving and community', '🙏'], ['Savings group or chama', '🤝'], ['Wages', '🧰'], ['Farm equipment', '🚜'], ['Shopping for me', '🛒'], ['Upkeep', '🏡'], ['School fees', '🎓'], ['Medical', '🩺'], ['Gift', '🎁']]));
   const emo = (c) => (S.game && S.game.em && S.game.em[c] && esc(S.game.em[c])) || EMO[c] || '🏷️';
+  function freshTargets(o) { const R = window.PDMerchants.RENAMED, t = {}; Object.entries(o || {}).forEach(([k, v]) => { t[Object.prototype.hasOwnProperty.call(R, k) ? R[k] : k] = v; }); return t; } // budgets saved under older category names
   const NOW = { 'Parents and family back home': 'Parents and family' }, now = (c) => NOW[c] || c; // labels renamed since someone last saved
   const SORT_COL = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6'];
   const colFor = (() => { const m = {}; let n = 0; return (c) => (m[c] || (m[c] = n < SORT_COL.length ? SORT_COL[n++] : '#8a8f98')); })();
@@ -704,7 +705,9 @@
   }
   const catOf = (name) => S.game.assign[name] || S.game.saved[h(name)] || null;
   function gameDeck() { return S.A ? S.A.people.filter((p) => p.total > 0) : []; }
-  function nextPerson() { const deck = gameDeck(); return deck.find((p) => !catOf(p.name) && !S.game.skipped.includes(p.name)) || deck.find((p) => !catOf(p.name)) || null; }
+  function nextPerson() { const deck = gameDeck(); return (S.game.redo && deck.find((p) => p.name === S.game.redo)) || deck.find((p) => !sorted(p) && !S.game.skipped.includes(p.name)) || deck.find((p) => !sorted(p)) || null; }
+  // Sorted means a main category, or a label on every payment (a daughter's loan, school fees and upkeep)
+  function sorted(p) { if (catOf(p.name)) return true; const own = S.game.parts[h(AN.norm(p.name))]; return !!own && paysTo(p.name).every((t) => own[pkey(t)]); }
   function personalCats() { const st = S.game.setup; return (st ? st.areas : AREAS.slice(0, 6).map((a) => a[0])).concat(S.game.extra).filter((c, i, a) => a.indexOf(c) === i); }
   function saveGame() { if (!$('#remember').checked) return; const hashed = { ...S.game.saved }; Object.entries(S.game.assign).forEach(([nm, c]) => { hashed[h(nm)] = c; }); store.set('game', { assign: hashed, extra: S.game.extra, setup: S.game.setup, em: S.game.em, gone: S.game.gone, sav: S.game.sav, parts: S.game.parts }); setDataUI(!!S.A); }
 
@@ -749,48 +752,54 @@
   const PARTS = ['Wages', 'Farm equipment', 'Shopping for me', 'Upkeep', 'School fees', 'Medical', 'Lending or repaying', 'Gift'];
   const pkey = (t) => h('t|' + (t.id || t.ts + '|' + t.amt)), paysTo = (name) => S.A.outs.filter((t) => t.person && AN.norm(t.party) === AN.norm(name));
   const isCat = (l) => personalCats().includes(l) || AREAS.concat(BIZ).some((a) => a[0] === l);
-  function placeOf(t) { const nm = AN.norm(t.party), own = S.game.parts[h(nm)], part = own && own[pkey(t)], base = catOf(nm); return part ? (isCat(part) ? { cat: part, sub: null } : { cat: base, sub: part }) : { cat: base, sub: null }; }
+  function placeOf(t) { const nm = AN.norm(t.party), own = S.game.parts[h(nm)], part = own && own[pkey(t)], base = catOf(nm); return part ? (isCat(part) ? { cat: part, sub: null } : { cat: base || part, sub: base ? part : null }) : { cat: base, sub: null }; }
   function partSums(name) { const m = new Map(); paysTo(name).forEach((t) => { const l = (S.game.parts[h(AN.norm(name))] || {})[pkey(t)] || ''; m.set(l, (m.get(l) || 0) + t.amt); }); return [...m].sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1]); }
   function openSplit(name) {
     const box = $('#splitBox'), P2 = paysTo(name), id = h(AN.norm(name)), own = () => S.game.parts[id] || (S.game.parts[id] = {}), sel = new Set(), extra = []; if (!box) return;
     const same = d3.rollups(P2, (v) => v.length, (t) => t.amt).filter((r) => r[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const labels = () => [...new Set(PARTS.concat(Object.values(own()), extra))];
+    const put = (l) => { S.game.history.push({ name, parts: { ...own() } }); sel.forEach((i) => { if (l) own()[pkey(P2[i])] = l; else delete own()[pkey(P2[i])]; }); sel.clear(); saveGame(); draw(); renderTally(); renderEveryone(); };
     const draw = () => {
       const sums = partSums(name), all = d3.sum(P2, (t) => t.amt) || 1;
       box.innerHTML = `<div class="split"><div class="split-h"><h2 class="h3" tabindex="-1" id="splitH">What were ${esc(titleCase(name))}'s payments for?</h2><button type="button" class="linkbtn small" id="splitX">Done</button></div>
         <p class="small muted">1. Tick the payments. 2. Tap a label. One person can have as many as you like.</p>
         ${same.length ? `<div class="quick"><span class="small muted">Tick every</span>${same.map(([a, n]) => `<button type="button" data-amt="${a}">${F(a)} <small>× ${n}</small></button>`).join('')}</div>` : ''}
         <div class="pays">${P2.map((t, i) => { const l = own()[pkey(t)]; return `<label><input type="checkbox" data-i="${i}"${sel.has(i) ? ' checked' : ''}><span>${fmtDate(t.ts)}</span><b>${F(t.amt)}</b><em>${l ? esc(l) : ''}</em></label>`; }).join('')}</div>
-        <div class="tags" role="group" aria-label="Label for the ticked payments">${labels().map((l) => `<button type="button" data-l="${esc(l)}"${sel.size ? '' : ' disabled'}>${esc(l)}</button>`).join('')}</div>
+        <div class="tags" role="group" aria-label="Label for the ticked payments">${labels().map((l) => `<button type="button" data-l="${esc(l)}"${sel.size ? '' : ' disabled'}>${emo(l)} ${esc(l)}</button>`).join('')}<button type="button" class="nolabel" data-l=""${sel.size ? '' : ' disabled'}>Remove label</button></div>
+        <button type="button" class="btn ghost small" id="splitUndo"${S.game.history.some((x) => x.parts && x.name === name) ? '' : ' hidden'}>↩ Undo</button>
         <form class="addarea" id="splitNew"><input id="splitIn" maxlength="28" placeholder="Your own label, like Fertiliser" aria-label="Your own label"><button class="btn ghost small" type="submit">Add</button></form>
         <div class="sums" role="status">${sums.map(([l, v]) => `<div><span>${esc(l || 'No label yet')}</span><i style="--w:${Math.max(2, v / all * 100)}%"></i><b>${F(v)}</b></div>`).join('')}</div></div>`;
-      $('#splitX').onclick = () => { box.innerHTML = ''; renderGame(); const f = $('#everyoneWrap summary'); if (f) f.focus({ preventScroll: true }); };
+      $('#splitX').onclick = () => {
+        box.innerHTML = ''; S.splitting = null; S.game.redo = null; S.game.stage = null; renderGame(); const got = partSums(name).filter((x) => x[0]), left = d3.sum(P2.filter((t) => !own()[pkey(t)]), (t) => t.amt);
+        if (got.length) $('#narr').innerHTML = `<b>${esc(titleCase(name))}</b>: ${got.map(([l, v]) => `${emo(l)} ${esc(l)} <b>${F(v)}</b>`).join(', ')}.${left && !catOf(name) ? ` ${F(left)} still needs a label.` : ''} ${got.length > 1 ? 'Your budget now counts each one separately.' : 'It has its own line in your budget.'}`;
+        $('#deck').scrollIntoView({ block: 'center', behavior: 'smooth' }); const f = $('#everyoneWrap summary'); if (f) f.focus({ preventScroll: true }); };
       $$('.pays input', box).forEach((c) => c.addEventListener('change', () => { if (c.checked) sel.add(+c.dataset.i); else sel.delete(+c.dataset.i); $$('.tags button', box).forEach((b) => { b.disabled = !sel.size; }); }));
       $$('[data-amt]', box).forEach((b) => b.addEventListener('click', () => { P2.forEach((t, i) => { if (t.amt === +b.dataset.amt) sel.add(i); }); draw(); }));
-      $$('[data-l]', box).forEach((b) => b.addEventListener('click', () => { sel.forEach((i) => { own()[pkey(P2[i])] = b.dataset.l; }); sel.clear(); saveGame(); draw(); renderTally(); renderEveryone(); }));
-      $('#splitNew').addEventListener('submit', (e) => { e.preventDefault(); const l = $('#splitIn').value.trim().replace(/\s+/g, ' ').slice(0, 28); if (!l) return; if (!labels().some((x) => x.toLowerCase() === l.toLowerCase())) extra.push(l); if (sel.size) { sel.forEach((i) => { own()[pkey(P2[i])] = l; }); sel.clear(); saveGame(); renderTally(); renderEveryone(); } draw(); });
+      $$('[data-l]', box).forEach((b) => b.addEventListener('click', () => { put(b.dataset.l); }));
+      $('#splitUndo').onclick = undo;
+      $('#splitNew').addEventListener('submit', (e) => { e.preventDefault(); const l = $('#splitIn').value.trim().replace(/\s+/g, ' ').slice(0, 28); if (!l) return; if (!labels().some((x) => x.toLowerCase() === l.toLowerCase())) extra.push(l); if (sel.size) put(l); else draw(); });
     };
-    draw(); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('#splitH').focus({ preventScroll: true }); window.pdTrack && pdTrack('Person split', { demo: String(!!S.demo) });
+    S.splitting = { name, draw }; draw(); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('#splitH').focus({ preventScroll: true }); window.pdTrack && pdTrack('Person split', { demo: String(!!S.demo) });
   }
   /* A file with labels and targets, for another phone or a fresh browser. Holds scrambled codes, never names or messages */
   $$('.savefile').forEach((b) => b.addEventListener('click', () => { if (!S.game) resetGame(); const g = S.game, all = { ...g.saved }; Object.entries(g.assign).forEach(([n, c]) => { all[h(n)] = c; }); download('pesadithi-my-labels.json', JSON.stringify({ pesadithi: 1, salt: SALT, game: { assign: all, extra: g.extra, setup: g.setup, em: g.em, gone: g.gone, sav: g.sav, parts: g.parts }, targets: S.targets }), 'application/json'); $('#fileSaid').textContent = 'Saved. Open this file on any phone or computer after loading the same SMS or statement.'; }));
   $('#openFile').addEventListener('change', async (e) => {
     const f = e.target.files[0], said = $('#fileSaid'); e.target.value = ''; if (!f) return;
-    try { const o = JSON.parse(await f.text()); if (o.pesadithi !== 1 || typeof o.salt !== 'string' || !o.game || typeof o.game.assign !== 'object') throw 0; const str = (x) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter((q) => typeof q[1] === 'string')), arr = (x) => (Array.isArray(x) ? x.filter((q) => typeof q === 'string') : []); o.game = { assign: str(o.game.assign), extra: arr(o.game.extra), em: str(o.game.em), gone: arr(o.game.gone), sav: arr(o.game.sav), setup: o.game.setup && Array.isArray(o.game.setup.areas) ? { areas: arr(o.game.setup.areas), biz: !!o.game.setup.biz, preset: typeof o.game.setup.preset === 'string' ? o.game.setup.preset : null } : null, parts: Object.fromEntries(Object.entries(o.game.parts || {}).map(([k, v]) => [k, str(v)])) }; SALT = o.salt; $('#remember').checked = true; store.set('game', o.game); S.targets = o.targets && typeof o.targets === 'object' ? o.targets : {}; store.set('targets', S.targets); resetGame(); syncKeep(); renderGame(); said.textContent = 'Your labels are back.'; }
+    try { const o = JSON.parse(await f.text()); if (o.pesadithi !== 1 || typeof o.salt !== 'string' || !o.game || typeof o.game.assign !== 'object') throw 0; const str = (x) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter((q) => typeof q[1] === 'string')), arr = (x) => (Array.isArray(x) ? x.filter((q) => typeof q === 'string') : []); o.game = { assign: str(o.game.assign), extra: arr(o.game.extra), em: str(o.game.em), gone: arr(o.game.gone), sav: arr(o.game.sav), setup: o.game.setup && Array.isArray(o.game.setup.areas) ? { areas: arr(o.game.setup.areas), biz: !!o.game.setup.biz, preset: typeof o.game.setup.preset === 'string' ? o.game.setup.preset : null } : null, parts: Object.fromEntries(Object.entries(o.game.parts || {}).map(([k, v]) => [k, str(v)])) }; SALT = o.salt; $('#remember').checked = true; store.set('game', o.game); S.targets = freshTargets(o.targets && typeof o.targets === 'object' ? o.targets : {}); store.set('targets', S.targets); resetGame(); syncKeep(); renderGame(); said.textContent = 'Your labels are back.'; }
     catch (x) { said.textContent = "That isn't a Pesadithi labels file. Look for pesadithi-my-labels.json."; }
   });
   /* Everyone, in one list: change any label at any time, not only the last one */
   function renderEveryone() {
     const box = $('#everyone'), deck = gameDeck(), g = S.game; if (!box) return; $('#everyoneWrap').hidden = !deck.length || !g.setup; if (!deck.length || !g.setup) return;
     const opts = personalCats().concat(BIZ.map((b) => b[0])); const extra = [...new Set(deck.map((p) => catOf(p.name)).filter((c) => c && !opts.includes(c)))], list = opts.concat(extra);
-    box.innerHTML = deck.map((p, i) => { const c = catOf(p.name); return `<div class="erow"><span class="en"><b>${esc(titleCase(p.name))}</b><small>${F(p.total)} in ${pl(p.count, 'send')}</small></span><select data-i="${i}" aria-label="Category for ${esc(titleCase(p.name))}"><option value="">Not sorted yet</option>${list.map((o) => `<option value="${esc(o)}"${o === c ? ' selected' : ''}>${emo(o)} ${esc(o)}</option>`).join('')}</select><button type="button" class="linkbtn small" data-split="${i}">${partSums(p.name).some((x) => x[0]) ? esc(partSums(p.name).filter((x) => x[0]).map((x) => x[0]).join(', ')) + '. Change' : 'More than one job? Split it'}</button></div>`; }).join('');
+    box.innerHTML = deck.map((p, i) => { const c = catOf(p.name); return `<div class="erow"><span class="en"><b>${esc(titleCase(p.name))}</b><small>${F(p.total)} in ${pl(p.count, 'send')}</small></span><select data-i="${i}" aria-label="Category for ${esc(titleCase(p.name))}"><option value="">${!c && sorted(p) ? 'By payment, see labels' : 'Not sorted yet'}</option>${list.map((o) => `<option value="${esc(o)}"${o === c ? ' selected' : ''}>${emo(o)} ${esc(o)}</option>`).join('')}</select><button type="button" class="linkbtn small" data-split="${i}">${partSums(p.name).some((x) => x[0]) ? esc(partSums(p.name).filter((x) => x[0]).map((x) => x[0]).join(', ')) + '. Change' : 'More than one job? Split it'}</button></div>`; }).join('');
     $$('[data-split]', box).forEach((b) => b.addEventListener('click', () => openSplit(deck[+b.dataset.split].name)));
     $$('select', box).forEach((s) => s.addEventListener('change', () => { const p = deck[+s.dataset.i], was = catOf(p.name); g.history.push({ name: p.name, was }); if (s.value) g.assign[p.name] = s.value; else { delete g.assign[p.name]; delete g.saved[h(p.name)]; } g.skipped = g.skipped.filter((n) => n !== p.name); saveGame(); $('#narr').textContent = `${titleCase(p.name)} is now ${s.value ? 'in ' + s.value : 'not sorted'}.`; renderGame(); }));
   }
   /* "Keep my labels" on this page is the same switch as "Remember" on the loading page */
   const syncKeep = () => { $$('.keepme').forEach((k) => { k.checked = $('#remember').checked; }); };
   $$('.keepme').forEach((k) => k.addEventListener('change', () => { $('#remember').checked = k.checked; $('#remember').dispatchEvent(new Event('change')); syncKeep(); }));
-  $('#sortGo').addEventListener('click', () => { if (!draft.areas.length) return; S.game.setup = { areas: draft.areas.slice(), biz: !!draft.biz, preset: draft.preset }; S.game.editing = false; draft = null; saveGame(); renderGame(true); });
+  $('#sortGo').addEventListener('click', () => { if (!draft.areas.length) return; S.game.setup = { areas: draft.areas.slice(), biz: !!draft.biz, preset: draft.preset }; S.game.editing = false; draft = null; saveGame(); renderGame(true); $('#sortPlay').scrollIntoView({ block: 'start', behavior: 'instant' }); });
   $('#sortEdit').addEventListener('click', () => { draft = null; S.game.editing = true; renderGame(); $('#sortSetup').scrollIntoView({ block: 'start' }); });
 
   /* Play */
@@ -802,15 +811,15 @@
     if (!g.setup || g.editing) { $('#sortSetup').hidden = false; $('#sortPlay').hidden = true; renderSetup(); return; }
     $('#sortSetup').hidden = true; $('#sortPlay').hidden = false;
     const deck = gameDeck();
-    if (deck.length && deck.every((p) => catOf(p.name) || g.skipped.includes(p.name)) && g.skipped.length) g.skipped = [];
-    const done = deck.filter((p) => catOf(p.name)).length;
+    if (deck.length && deck.every((p) => sorted(p) || g.skipped.includes(p.name)) && g.skipped.length) g.skipped = [];
+    const done = deck.filter(sorted).length; renderRecent();
     $('#gameBar').style.width = (deck.length ? done / deck.length * 100 : 100) + '%';
     $('#gameCount').textContent = deck.length ? `${done} of ${pl(deck.length, 'person', 'people')} sorted` : '';
     const p = nextPerson(); const ctrls = $('#gameCtrls');
     if (!deck.length) { $('#deck').innerHTML = '<div class="pcard"><div class="who">No money sent to people in this period</div><p class="muted">Nothing to sort. Try a longer period on the Attach SMS page.</p></div>'; ctrls.hidden = true; }
-    else if (!p) { $('#deck').innerHTML = `<div class="pcard done" tabindex="-1" id="pcard"><div class="big-emo">🎉</div><div class="who">All sorted</div><p class="muted">You labelled ${pl(done, 'person', 'people')}. Your budget now shows what that money is really for.</p><button class="btn" type="button" id="doneBudget">See my budget</button></div>`; ctrls.hidden = true; $('#narr').textContent = ''; $('#doneBudget').onclick = () => go('budget'); }
+    else if (!p) { $('#deck').innerHTML = `<div class="pcard done" tabindex="-1" id="pcard"><div class="big-emo">🎉</div><div class="who">All sorted</div><p class="muted">You labelled ${pl(done, 'person', 'people')}. Your budget now shows what that money is really for.</p><button class="btn" type="button" id="doneBudget">See my budget</button></div>`; ctrls.hidden = !g.history.length; $('#gSkip').hidden = true; $('#narr').textContent = ''; $('#doneBudget').onclick = () => go('budget'); }
     else {
-      ctrls.hidden = false; const m = S.A.monthsEq; const idx = deck.indexOf(p) + 1;
+      ctrls.hidden = false; $('#gSkip').hidden = !!g.redo; const m = S.A.monthsEq; const idx = deck.indexOf(p) + 1;
       const twoStep = g.setup.biz && !g.stage;
       const cats = g.stage === 'biz' ? BIZ.map((b) => b[0]) : personalCats();
       const col = colFor(p.name);
@@ -819,7 +828,7 @@
         : `<p class="ask">${g.stage === 'biz' ? 'Which part of the business?' : g.setup.biz ? 'Personal. What is it for?' : 'What is this money for?'}</p><div class="cats emo-cats" role="group" aria-label="Choose a category">${cats.map((c, i) => `<button type="button" data-cat="${esc(c)}"><span class="em">${emo(c)}</span><span class="cl">${esc(c)}</span>${i < 9 && !coarse() ? `<kbd aria-hidden="true">${i + 1}</kbd>` : ''}</button>`).join('')}</div>${g.stage ? '<button type="button" class="linkbtn small" id="backStage">← Back</button>' : (g.last && !g.setup.biz ? `<p class="small muted swipe-hint">Swipe right for ${emo(g.last)} ${esc(g.last)} again, left to skip.</p>` : '')}`;
       $('#deck').innerHTML = `<div class="pstack" aria-hidden="true"><i></i><i></i></div><div class="pcard" id="pcard" tabindex="-1" aria-labelledby="pwho" aria-describedby="pfacts"><span class="stamp st-l">${twoStep ? 'PERSONAL' : 'SKIP'}</span><span class="stamp st-r">${twoStep ? 'BUSINESS' : g.last ? 'SAME AGAIN' : ''}</span>
         <div class="phead"><span class="avatar" style="--c:${col}">${esc(initials(p.name))}</span><div><div class="small muted">Person ${idx} of ${deck.length}${g.skipped.includes(p.name) ? ' · skipped earlier' : ''}</div><div class="who" id="pwho">${esc(titleCase(p.name))}</div></div></div>
-        <div id="pfacts"><div class="facts"><div><b>${p.count}</b><span>${p.count === 1 ? 'send' : 'sends'}</span></div><div><b>${kfmt(p.total)}</b><span>${cur()} total</span></div><div><b>${kfmt(p.total / m)}</b><span>a month</span></div></div><p class="small muted" style="margin:0">Usually ${F(p.typical)} · first ${fmtDate(p.first)} · last ${fmtDate(p.last)}</p></div>${body}${p.count > 1 && !twoStep ? '<button type="button" class="linkbtn small" id="cardSplit">More than one job? Split the payments</button>' : ''}</div>`;
+        <div id="pfacts"><div class="facts"><div><b>${p.count}</b><span>${p.count === 1 ? 'send' : 'sends'}</span></div><div><b>${kfmt(p.total)}</b><span>${cur()} total</span></div><div><b>${kfmt(p.total / m)}</b><span>a month</span></div></div><p class="small muted" style="margin:0">Usually ${F(p.typical)} · first ${fmtDate(p.first)} · last ${fmtDate(p.last)}</p></div>${body}${p.count > 1 && !twoStep ? '<button type="button" class="linkbtn small" id="cardSplit">Money for different things? Label each payment</button>' : ''}</div>`;
       { const cs = $('#cardSplit'); if (cs) cs.onclick = () => openSplit(p.name); }
       $$('#deck [data-cat]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.cat, 'r')));
       $$('#deck [data-bp]').forEach((b) => b.addEventListener('click', () => choose(b.dataset.bp === 'b' ? 'biz' : 'personal')));
@@ -836,11 +845,19 @@
     const card = $('#pcard'); if (card) card.classList.add(dir === 'l' ? 'fly-l' : 'fly-r');
     if (cat === null) { if (!g.skipped.includes(p.name)) g.skipped.push(p.name); g.history.push({ name: p.name, skip: true }); $('#narr').textContent = `Skipped ${titleCase(p.name)}. They'll come back at the end.`; }
     else {
-      const full = g.stage === 'biz' ? cat : cat; g.assign[p.name] = full; g.history.push({ name: p.name }); g.last = full;
+      const full = g.stage === 'biz' ? cat : cat; g.history.push({ name: p.name, was: catOf(p.name) }); g.assign[p.name] = full; g.last = full; g.skipped = g.skipped.filter((n) => n !== p.name);
       const same = gameDeck().filter((q) => catOf(q.name) === full); const tot = d3.sum(same, (q) => q.total);
       $('#narr').innerHTML = `${emo(full)} <b>${esc(titleCase(p.name))}</b> → ${esc(full)}. That now holds ${F(tot)} across ${pl(same.length, 'person', 'people')}, about <b>${F(tot / S.A.monthsEq)}</b> a month.`;
     }
-    g.stage = null; saveGame(); setTimeout(() => renderGame(true), card ? 220 : 0);
+    g.stage = null; g.redo = null; saveGame(); setTimeout(() => renderGame(true), card ? 220 : 0);
+  }
+  /* The people sorted most recently, newest first. Tap one to bring its card back, however far back it was */
+  function renderRecent() {
+    const g = S.game, box = $('#recent'); if (!box) return; const by = new Map(gameDeck().map((p) => [p.name, p])), names = [...new Set(g.history.filter((x) => !x.skip).map((x) => x.name).reverse().concat([...by.keys()]))].filter((n) => by.has(n) && sorted(by.get(n)) && n !== g.redo);
+    box.hidden = !names.length; if (!names.length) return;
+    box.innerHTML = `<h2 class="h3">Sorted so far. Tap anyone to change them.</h2><div class="rchips">${names.slice(0, 6).map((n, i) => { const c = catOf(n), l = c ? [c] : partSums(n).map((x) => x[0]).filter(Boolean); return `<button type="button" data-r="${i}"><b>${esc(titleCase(n))}</b><small>${l.length === 1 ? emo(l[0]) + ' ' + esc(l[0]) : pl(l.length, 'label')}</small></button>`; }).join('')}</div>${names.length > 6 ? '<button type="button" class="linkbtn small" id="recentAll">See everyone</button>' : ''}`;
+    $$('[data-r]', box).forEach((b) => b.addEventListener('click', () => { const n = names[+b.dataset.r]; g.redo = n; g.stage = null; if (!catOf(n)) openSplit(n); renderGame(true); if (catOf(n)) $('#deck').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#narr').textContent = `Changing ${titleCase(n)}. ${catOf(n) ? 'Now in ' + catOf(n) + '.' : ''}`; }));
+    const a = $('#recentAll'); if (a) a.onclick = () => { const w = $('#everyoneWrap'); w.open = true; w.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   }
   function renderTally() {
     const deck = gameDeck(); const m = S.A ? S.A.monthsEq : 1;
@@ -874,6 +891,7 @@
   });
   function undo() {
     const last = S.game && S.game.history.pop(); if (!last) { $('#narr').textContent = 'Nothing to undo.'; return; }
+    S.game.redo = null; if (last.parts) { S.game.parts[h(AN.norm(last.name))] = last.parts; saveGame(); $('#narr').textContent = `Undone: ${titleCase(last.name)}'s last label.`; renderGame(); renderTally(); if (S.splitting && S.splitting.name === last.name && $('#splitH')) S.splitting.draw(); return; }
     if (last.skip) S.game.skipped = S.game.skipped.filter((nm) => nm !== last.name); else if (last.was) S.game.assign[last.name] = last.was; else { delete S.game.assign[last.name]; delete S.game.saved[h(last.name)]; }
     S.game.stage = null; $('#narr').textContent = last.was ? `Undone: ${titleCase(last.name)} is back in ${last.was}.` : `Undone: ${titleCase(last.name)} is back on top.`; saveGame(); renderGame(true);
   }
@@ -890,7 +908,7 @@
     S.chamaSaved /= m;
     return Object.entries(rows).map(([c, v]) => ({ category: c, monthly: v / m, subs: Object.entries(subs[c] || {}).map(([l, x]) => [l, x / m]).sort((a, b) => b[1] - a[1]) })).sort((a, b) => b.monthly - a.monthly);
   }
-  const BEMO = { 'Groceries & household': '🛒', 'Eating out & coffee': '☕', 'Going out': '🎶', 'Transport & fuel': '🚕', 'Car & parking': '🚗', 'Bills & utilities': '💡', 'Rent & housing': '🏠', 'Health': '🩺', 'Education': '🎓', 'Savings & investing': '🌱', 'Banks & cards': '🏦', 'Borrowing': '💳', 'Shopping': '🛍️', 'Subscriptions & entertainment': '📺', 'Giving & community': '🙏', 'Business & payroll': '💼', 'Cash': '💵', 'Airtime & data': '📶', 'Government & tax': '🏛️', 'Payment platforms': '🔗', 'Other': '📦', 'People: not sorted yet': '👥' };
+  const BEMO = { 'Shopping & household': '🛒', 'Eating out & coffee': '☕', 'Sherehe': '🎉', 'Transport & fuel': '🚕', 'Car & parking': '🚗', 'Bills & utilities': '💡', 'Rent & housing': '🏠', 'Health': '🩺', 'School fees & learning': '🎓', 'Savings & investing': '🌱', 'Banks & cards': '🏦', 'Borrowing': '💳', 'Other shopping': '🛍️', 'Subscriptions & entertainment': '📺', 'Giving & community': '🙏', 'Business & payroll': '💼', 'Cash': '💵', 'Airtime & data': '📶', 'Government & tax': '🏛️', 'Payment platforms': '🔗', 'Other': '📦', 'People: not sorted yet': '👥' };
   const bemo = (c) => (c.startsWith('People: ') && c !== 'People: not sorted yet' ? emo(c.slice(8)) : BEMO[c] || '🏷️');
   const blabel = (c) => (c === 'People: not sorted yet' ? 'People you haven\'t sorted yet' : c.startsWith('People: ') ? c.slice(8) + ' (people)' : c);
   const BCOL = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6'];
@@ -1064,7 +1082,7 @@ ${json}${a.share === 'sms' ? '\n\nMY MONEY MESSAGES:\n[Paste them here]' : ''}`;
   /* Every slide has one number, one sentence and its own picture. Pictures are SVG in the slide's two colours, so the same
      drawing serves the screen and the saved image. ps: a sentence without amounts, used while amounts are hidden */
   const PTIPS = { flat: 'Try: on payday, rent and the must-pays go first.', fuliza: 'Try: clear it the day money lands.', first: 'Try: a set amount on a set day.', hustle: 'Try: pay yourself a fixed amount each week.', chama: 'Try: keep one week of spending within reach.', sib: 'Try: send home once a month, not four times.' };
-  const LINES = { 'Rent & housing': 'Nyumba kwanza.', 'Eating out & coffee': 'Tumbo haina holiday.', 'Groceries & household': 'Chakula kwanza, mengine baadaye.', People: 'Wewe ndio benki ya familia.', 'Transport & fuel': 'Barabara inakujua kwa jina.' };
+  const LINES = { 'Rent & housing': 'Nyumba kwanza.', 'Eating out & coffee': 'Tumbo haina holiday.', 'Shopping & household': 'Chakula kwanza, mengine baadaye.', People: 'Wewe ndio benki ya familia.', 'Transport & fuel': 'Barabara inakujua kwa jina.' };
   // The Swahili lines stay off until Mark has read them
   const SWAHILI = false;
   /* One lesson, chosen by what cost the most. No amounts, so it is safe to post */
@@ -1270,27 +1288,38 @@ ${json}${a.share === 'sms' ? '\n\nMY MONEY MESSAGES:\n[Paste them here]' : ''}`;
     const box = $('#devbox'), dev = $('#dev');
     const fit = () => { const w = box.closest('.inhand') ? 412 : 432; dev.style.setProperty('--s', (box.clientWidth / w).toFixed(4)); };
     fit(); window.addEventListener('resize', fit);
-    const G = { in: '#17803f', out: '#d23b2e', credit: '#b3123a', who: '#b26a00', saved: '#7c4ddb', move: '#5b6670' };
+    const G = { in: '#17803f', out: '#d23b2e', credit: '#b3123a', who: '#b26a00', saved: '#7c4ddb', move: '#5b6670', fee: '#5b6670' };
     // [day label, time, text with [[amount]] and {{payee}} marks, tag, colour key, in, out, fuliza, fee, saved]
-    const M = [
+    const SMS = [
       ['Sat, 26 Sep', '9:14 am', 'TIQ4H2KL7S Confirmed.You have received [[Ksh48,500.00]] from {{ACME DESIGN LTD}} on 26/9/26 at 9:14 AM New M-PESA balance is Ksh49,180.00.', 'Salary in', 'in', 48500, 0, 0, 0, 0],
       ['', '9:14 am', 'TIQ4H2KL7T Confirmed. Fuliza M-PESA amount is [[Ksh180.00]] repaid. Available Fuliza M-PESA limit is Ksh5,000.00.', 'Fuliza repaid', 'credit', 0, 0, 0, 0, 0],
       ['', '9:20 am', 'TIQ5J7XW2B Confirmed. [[Ksh5,000.00]] sent to {{ZIIDI MONEY MARKET FUND}} for account 0712xxx486 on 26/9/26 at 9:20 AM. New M-PESA balance is Ksh44,000.00. Transaction cost, Ksh0.00.', 'Saved · Ziidi', 'saved', 0, 0, 0, 0, 5000],
-      ['', '6:41 pm', 'TIR2B7MX0P Confirmed. [[Ksh2,350.00]] paid to {{NAIVAS WESTLANDS}}. on 26/9/26 at 6:41 PM.New M-PESA balance is Ksh41,650.00. Transaction cost, Ksh0.00.', 'Groceries', 'out', 0, 2350, 0, 0, 0],
+      ['', '6:41 pm', 'TIR2B7MX0P Confirmed. [[Ksh2,350.00]] paid to {{NAIVAS WESTLANDS}}. on 26/9/26 at 6:41 PM.New M-PESA balance is Ksh41,650.00. Transaction cost, Ksh0.00.', 'Shopping', 'out', 0, 2350, 0, 0, 0],
       ['Sun, 27 Sep', '11:05 am', 'TIS4P8KD2N Confirmed. You have received [[Ksh1,850.00]] from {{AMINA WANJIRU}} to your Pochi la Biashara on 27/9/26 at 11:05 AM. New Pochi balance is Ksh6,420.00.', 'Side hustle · Pochi', 'in', 1850, 0, 0, 0, 0],
       ['', '7:02 pm', 'TIS9C3QW1E Confirmed. [[Ksh1,500.00]] sent to {{WANJIRU KAMAU}} 0712xxx486 on 27/9/26 at 7:02 PM. New M-PESA balance is Ksh40,127.00. Transaction cost, Ksh23.00.', 'A person: who?', 'who', 0, 1500, 0, 23, 0],
       ['Sat, 3 Oct', '9:47 pm', 'TJW3F5YC8L Confirmed. Fuliza M-PESA amount is [[Ksh640.00]]. Access Fee charged Ksh6.40. Total Fuliza M-PESA outstanding amount is Ksh646.40 due on 2/11/26.', 'Fuliza borrowed', 'credit', 0, 0, 640, 6, 0],
       ['', '9:48 pm', 'TJW3F5YC8L Confirmed. [[Ksh640.00]] paid to {{KPLC PREPAID}} for account 37185520496 on 3/10/26 at 9:48 PM New M-PESA balance is Ksh0.00. Transaction cost, Ksh0.00.', 'Electricity', 'out', 0, 640, 0, 0, 0],
       ['Sun, 4 Oct', '8:05 am', 'TJX7G9HA2M Confirmed. [[Ksh3,000.00]] moved from {{Pochi la Biashara}} to M-PESA on 4/10/26 at 8:05 AM. Fuliza M-PESA amount of Ksh646.40 repaid. New M-PESA balance is Ksh2,353.60.', 'Pochi → M-PESA', 'move', 0, 0, 0, 0, 0]
     ];
+    // The same week as lines on a statement: [date, time, details, tag, colour key, in, out, fuliza, fee, saved]
+    const PDF = [
+      ['26 Sep', '09:14', 'Funds received from {{ACME DESIGN LTD}}', 'Salary in', 'in', 48500, 0, 0, 0, 0],
+      ['26 Sep', '09:14', 'OD Loan Repayment to 232323 - {{M-PESA Overdraw}}', 'Fuliza repaid', 'credit', 0, 180, 0, 0, 0],
+      ['26 Sep', '09:20', 'Pay Bill to {{ZIIDI MONEY MARKET FUND}}', 'Saved · Ziidi', 'saved', 0, 0, 0, 0, 5000],
+      ['26 Sep', '18:41', 'Merchant Payment to {{NAIVAS WESTLANDS}}', 'Shopping', 'out', 0, 2350, 0, 0, 0],
+      ['27 Sep', '19:02', 'Customer Transfer to {{WANJIRU KAMAU}}', 'A person: who?', 'who', 0, 1500, 0, 0, 0],
+      ['27 Sep', '19:02', 'Customer Transfer of Funds Charge', 'M-PESA charge', 'fee', 0, 0, 0, 23, 0],
+      ['3 Oct', '21:47', 'OverDraft of Credit Party', 'Fuliza borrowed', 'credit', 0, 0, 640, 0, 0],
+      ['3 Oct', '21:48', 'Pay Bill to {{KPLC PREPAID}}', 'Electricity', 'out', 0, 640, 0, 0, 0]
+    ];
+    let M = PDF;
     const mark = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<span class="amt">$1</span>').replace(/\{\{(.+?)\}\}/g, '<span class="pay">$1</span>');
-    let html = '';
-    M.forEach((m, i) => {
+    const smsRows = () => { let html = ''; M.forEach((m, i) => {
       const next = M[i + 1]; const groupStart = i === 0 || m[0]; const groupEnd = !next || next[0];
       if (m[0]) html += `<div class="day">${esc(m[0])} · ${esc(m[1])}</div>`;
       html += `<div class="row has-tag ${groupStart ? 'first' : 'mid'}${groupEnd ? ' last' : ''}" style="--c:${G[m[4]]}" data-i="${i}"><span class="ava">M</span><div class="bub">${mark(m[2])}<span class="tag">${esc(m[3])}</span></div></div>`;
-    });
-    feed.innerHTML = html;
+    }); return html; };
+    const pdfRows = () => '<div class="sheet"><div class="sh-t">M-PESA STATEMENT</div><div class="sh-n">Customer: AMANI W. (sample)<br>Period: 26 Sep to 3 Oct 2026</div><div class="sh-h"><span>Date</span><span>Details</span><span>Paid in</span><span>Paid out</span></div>' + M.map((m, i) => `<div class="row line" style="--c:${G[m[4]]}" data-i="${i}"><span class="ld">${m[0]}<small>${m[1]}</small></span><span class="lx">${mark(m[2])}<i class="ltag">${esc(m[3])}</i></span><b class="amt">${m[5] || m[7] ? n0(m[5] || m[7]) + '.00' : ''}</b><b class="amt">${m[6] || m[8] || m[9] ? n0(m[6] || m[8] || m[9]) + '.00' : ''}</b></div>`).join('') + '</div>';
     const T = [['in', 'came in', G.in, 5], ['out', 'went out', G.out, 6], ['saved', 'saved to Ziidi', G.saved, 9], ['credit', 'Fuliza', G.credit, 7], ['fee', 'in charges', '#5b6670', 8]];
     // Each tile carries a mark as well as a colour: arrows for money in and out, the Ziidi and Fuliza logos when their files are in vendor/logos, a coin for charges
     const IC = {
@@ -1304,28 +1333,40 @@ ${json}${a.share === 'sms' ? '\n\nMY MONEY MESSAGES:\n[Paste them here]' : ''}`;
     fetch('vendor/logos/logos.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((m) => {
       Object.entries(LOGO).forEach(([k, key]) => { if (!m || !m[key]) return; const slot = $(`#heroTally .tl-ic[data-k="${k}"]`); const img = new Image(); img.alt = ''; img.onload = () => { slot.innerHTML = ''; slot.appendChild(img); slot.classList.add('has-logo'); }; img.src = 'vendor/logos/' + m[key]; });
     });
-    const rows = $$('#heroFeed .row'); const scan = $('#heroScan'); const convo = feed.parentElement;
+    let rows = [], turn = 0; const again = $('#readAgain'), scan = $('#heroScan'); const convo = feed.parentElement;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const run = { in: 0, out: 0, credit: 0, fee: 0, saved: 0 };
     const paint = () => T.forEach(([k]) => { $('#ht-' + k).textContent = 'KES ' + n0(run[k]); });
-    const step = (i) => {
-      if (i >= rows.length) { scan.style.opacity = 0; return; }
+    const step = (i, id) => {
+      if (id !== turn) return;
+      if (i >= rows.length) { scan.style.opacity = 0; again.hidden = false; return; }
       const r = rows[i]; const m = M[i];
       // keep the row being read in view, as the chat would scroll
       const bottom = r.offsetTop + r.offsetHeight + 24; const h = convo.clientHeight;
       feed.style.transform = `translateY(${Math.min(0, h - bottom)}px)`;
       setTimeout(() => {
+        if (id !== turn) return;
         const y = r.offsetTop + Math.min(0, h - bottom);
         scan.style.top = (y + r.offsetHeight / 2) + 'px'; scan.style.opacity = 1;
         setTimeout(() => {
+          if (id !== turn) return;
           r.classList.add('on');
-          run.in += m[5]; run.out += m[6]; run.credit += m[7]; run.fee += m[8]; run.saved += m[9]; paint();
-          setTimeout(() => step(i + 1), 520);
+          run.in += m[5]; run.out += m[4] === 'credit' ? 0 : m[6]; run.credit += m[7]; run.fee += m[8]; run.saved += m[9]; paint();
+          setTimeout(() => step(i + 1, id), 520);
         }, 380);
       }, 420);
     };
-    if (reduce) { rows.forEach((r, i) => { r.classList.add('on'); run.in += M[i][5]; run.out += M[i][6]; run.credit += M[i][7]; run.fee += M[i][8]; run.saved += M[i][9]; }); paint(); return; }
-    paint(); setTimeout(() => step(0), 700);
+    const set = (kind) => { turn++; M = kind === 'sms' ? SMS : PDF; dev.dataset.read = kind; feed.innerHTML = kind === 'sms' ? smsRows() : pdfRows(); feed.style.transform = ''; scan.style.opacity = 0; again.hidden = true; rows = $$('#heroFeed .row'); Object.keys(run).forEach((k) => { run[k] = 0; }); paint(); $$('#readTabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.read === kind))); };
+    const play = (kind) => {
+      set(kind); const id = turn;
+      if (reduce) { rows.forEach((r, i) => { r.classList.add('on'); run.in += M[i][5]; run.out += M[i][4] === 'credit' ? 0 : M[i][6]; run.credit += M[i][7]; run.fee += M[i][8]; run.saved += M[i][9]; }); paint(); return; }
+      setTimeout(() => step(0, id), 500);
+    };
+    $$('#readTabs button').forEach((b) => b.addEventListener('click', () => { play(b.dataset.read); window.pdTrack && pdTrack('Demo played', { with: 'read ' + b.dataset.read }); }));
+    again.addEventListener('click', () => play(dev.dataset.read));
+    // Wait until the phone is on screen: started at page load, it had finished before anyone scrolled this far
+    set('pdf');
+    if (reduce || !('IntersectionObserver' in window)) play('pdf'); else { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); play('pdf'); } }, { threshold: 0.35 }); io.observe(box.closest('.phonewrap') || box); }
   }
   heroAnim();
 

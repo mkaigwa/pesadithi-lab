@@ -3,9 +3,9 @@
    Notes are short context only. Payment platforms hide the real shop, so the note says so. */
 (function () {
   const C = {
-    groceries: 'Groceries & household', eating: 'Eating out & coffee', going: 'Going out', transport: 'Transport & fuel',
-    car: 'Car & parking', bills: 'Bills & utilities', home: 'Rent & housing', health: 'Health', edu: 'Education',
-    people: 'People', savings: 'Savings & investing', banks: 'Banks & cards', credit: 'Borrowing', shop: 'Shopping',
+    groceries: 'Shopping & household', eating: 'Eating out & coffee', going: 'Sherehe', transport: 'Transport & fuel',
+    car: 'Car & parking', bills: 'Bills & utilities', home: 'Rent & housing', health: 'Health', edu: 'School fees & learning',
+    people: 'People', savings: 'Savings & investing', banks: 'Banks & cards', credit: 'Borrowing', shop: 'Other shopping',
     subs: 'Subscriptions & entertainment', giving: 'Giving & community', business: 'Business & payroll', cash: 'Cash',
     airtime: 'Airtime & data', gov: 'Government & tax', platform: 'Payment platforms', other: 'Other'
   };
@@ -64,5 +64,7 @@
   // People sorted into these areas are saving, not spending: a chama counts as savings by default.
   // To count a chama as spending, the user adds their own category in the sorting step.
   const SAVINGS_AREAS = ['Chama or savings group', 'Savings group or chama'];
-  window.PDMerchants = { lookup, categories: C, OWN_MONEY: [C.banks, C.savings], SAVINGS_AREAS };
+  // Names used before 25 Dec 2026, so saved budgets keep working
+  const RENAMED = { 'Groceries & household': C.groceries, 'Going out': C.going, Education: C.edu, Shopping: C.shop };
+  window.PDMerchants = { lookup, RENAMED, categories: C, OWN_MONEY: [C.banks, C.savings], SAVINGS_AREAS };
 })();

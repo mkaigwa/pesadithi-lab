@@ -1,0 +1,5 @@
+# Everyone is welcome, AI assistants included
+User-agent: *
+Allow: /
+
+Sitemap: https://pesa.mark.co.ke/sitemap.xml

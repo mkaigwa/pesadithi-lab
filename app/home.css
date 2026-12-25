@@ -182,3 +182,23 @@ html[data-theme="dark"] .metoo[aria-pressed="true"] { color: #0f2620; }
 .ws.cr { padding-left: 34px; } .ws small { font-size: 12.5px; } footer a.linkbtn { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 599px) { .year-hint { white-space: nowrap; font-size: 14px; } }
 @media (min-width: 960px) { .sorty { row-gap: 14px; } .sorty > div:first-child { display: contents; } .sorty .sec-h { grid-column: 1 / -1; } }
+/* The phone reads a statement first, SMS second */
+.readbar { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 48px; margin-bottom: 16px; } .readtabs { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--panel2); } .readtabs button { font: 600 16px var(--sans); min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: var(--ink); cursor: pointer; } .readtabs [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.reads .phonewrap { max-height: 540px; } @media (min-width: 960px) { .reads .phonewrap { max-height: 670px; } }
+.dev .pdfbar { display: none; height: 60px; flex: none; align-items: center; gap: 16px; padding: 0 16px; background: #f8fafd; color: #1f1f1f; font: 500 18px 'Roboto', sans-serif; } .dev .pdfbar .ic { width: 24px; height: 24px; color: #444746; }
+.dev[data-read="pdf"] .appbar, .dev[data-read="pdf"] .compose { display: none; } .dev[data-read="pdf"] .pdfbar { display: flex; } .dev[data-read="pdf"] .convo { background: #dfe3e6; }
+.sheet { margin: 8px; background: #fff; color: #1f1f1f; padding: 18px 12px 22px; font: 400 14.5px/1.35 'Roboto', sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.2); } .sh-t { font-weight: 500; font-size: 18px; } .sh-n { color: #444746; margin: 4px 0 14px; }
+.sh-h, .dev .row.line { display: grid; grid-template-columns: 50px minmax(0, 1fr) 72px 68px; gap: 8px; align-items: start; } .sh-h { font-weight: 500; font-size: 13px; background: #eceff1; padding: 7px 6px; } .sh-h span:nth-child(n+3) { text-align: right; }
+.dev .row.line { margin: 0; padding: 10px 6px; min-height: 66px; border-bottom: 1px solid #dfe3e6; transition: background .35s; } .line small { display: block; color: #5f6368; font-size: 12.5px; } .line .amt { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; } .line .amt:empty { visibility: hidden; }
+.dev .row.line.on { background: color-mix(in srgb, var(--c) 9%, #fff); box-shadow: inset 4px 0 0 var(--c); } .dev .row.line.on .amt { box-shadow: none; background: none; color: var(--c); font-weight: 700; }
+.ltag { display: block; width: fit-content; margin-top: 5px; padding: 3px 10px; border-radius: 999px; background: var(--c); color: #fff; font: 600 13px var(--sans); opacity: 0; transform: translateY(5px) scale(.88); transform-origin: left; transition: opacity .25s, transform .35s cubic-bezier(.2,.8,.2,1); } .line.on .ltag { opacity: 1; transform: none; }
+.aq-n { display: block; margin-top: 18px; font-size: 15px; } .aq-n + .aq-l { margin-top: 10px; }
+/* Swipe a card to sort it */
+.hcard { touch-action: pan-y; } .hand { overflow-x: clip; } .hcard:has(.hways) { cursor: grab; user-select: none; -webkit-user-select: none; } .hcard:active:has(.hways) { cursor: grabbing; } .hways { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 14px; } .hways span { padding: 10px 14px; border-radius: 10px; background: var(--panel2); font-weight: 600; font-size: 16px; } .hcard .hor { margin-bottom: 8px; }
+.hstamp { position: absolute; top: 18px; opacity: 0; padding: 6px 14px; border-radius: 10px; background: var(--brand); color: #fff; font-size: 20px; pointer-events: none; } .hstamp.r { left: 18px; } .hstamp.l { right: 18px; } .hstamp { top: 12px; }
+@media (prefers-reduced-motion: reduce) { .ltag, .dev .row.line { transition: none; } }
+/* Sorted so far: tap to change */
+.recent { margin: 28px 0; } .recent .h3 { font-size: 19px; margin: 0 0 12px; } .rchips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .rchips button { min-height: 60px; padding: 10px 14px; text-align: left; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 400 16px/1.3 var(--sans); cursor: pointer; } .rchips button:hover { border-color: var(--ink); } .rchips b, .rchips small { display: block; } .rchips small { color: var(--muted); font-size: 14px; } @media (max-width: 599px) { .rchips { grid-template-columns: 1fr 1fr; } }
+.split .tags .nolabel { border-style: dashed; } #splitUndo { margin: 0 0 14px; }
+#sortPlay { scroll-margin-top: 130px; } #splitBox { scroll-margin-top: 130px; }
+.recent .h3 { max-width: none; } #backStage { margin-right: 22px; }

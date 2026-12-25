@@ -82,7 +82,7 @@
       keep: 'Personal spending, gifts, and anything you leave out of the envelope.',
       get: 'A monthly card for a money date: who carried which bills, the week you both ran tight, and one thing to plan together.',
       tension: 'Fairness and autonomy pull against each other. "Ours" should be a choice you make, never an audit.',
-      card: ['Ours · October', [['Rent', '45,000', 'You'], ['School fees', '38,500', 'Amina'], ['Groceries', '21,340', 'You 60 · Amina 40'], ['Home help', '12,000', 'Amina']], 'Tightest week together: 22 to 28 Oct']
+      card: ['Ours · October', [['Rent', '45,000', 'You'], ['School fees', '38,500', 'Amina'], ['Shopping', '21,340', 'You 60 · Amina 40'], ['Home help', '12,000', 'Amina']], 'Tightest week together: 22 to 28 Oct']
     },
     flat: {
       alt: 'Three young roommates on a sofa looking at one phone together, one holding an electricity token receipt',
@@ -174,7 +174,7 @@
     rd.bind(v); window.PDHomeYear = v; V = views(); v.jump(Y.reduce ? V[0] : Object.assign({}, V[0], { yaw: 0, pitch: 1.52, labels: 0 })); v.aim(V[0]);
     /* Three ways to look at the same year */
     const M = (x) => 'KES ' + (x >= 1e6 ? (x / 1e6).toFixed(2) + 'm' : n0(x)), say = $('#yearSay'), kinds = $('#yearKinds'), tabs = $$('[data-view3]', sec);
-    const KN = { 'Eating out & coffee': 'Eating out', 'Groceries & household': 'Groceries', 'Rent & housing': 'Rent', 'Transport & fuel': 'Transport', 'Bills & utilities': 'Bills' };
+    const KN = { 'Eating out & coffee': 'Eating out', 'Shopping & household': 'Shopping', 'Rent & housing': 'Rent', 'Transport & fuel': 'Transport', 'Bills & utilities': 'Bills' };
     const TOP = [...new Set(A.outs.filter((t) => t.person).map(() => 'people'))].map(() => ({ name: 'Sent to people', of: (t) => t.person }))
       .concat(A.categories.filter((c) => KN[c.category]).map((c) => ({ name: KN[c.category], of: (t) => !t.person && t.category === c.category })))
       .map((k) => { const by = new Map(); let sum = 0, n = 0; A.outs.forEach((t) => { if (!k.of(t)) return; const d = t.ts.slice(0, 10); by.set(d, (by.get(d) || 0) + t.amt); sum += t.amt; n++; }); return { name: k.name, by, sum, n }; }).sort((a, b) => b.sum - a.sum);
@@ -223,25 +223,36 @@
     el.hidden = !bits.length && !ME.pats.length; el.innerHTML = (list ? `<p>You guessed ${list}.</p>` : '') + (ME.pats.length ? `<p>${ME.pats.length} of the 6 patterns sounded like you.</p>` : '') + '<p class="recall-end">Your statement has the answers.</p>';
     const say = $('#mctaSay'); if (say) say.textContent = bits.length ? 'Were your guesses right?' : ME.pats.length ? 'Is that really you?' : 'Want one of your own?';
   };
+  /* Drag a card left or right to file it; the page still scrolls up and down */
+  function swipeCard(card, way, done) {
+    let x0 = null, dx = 0; const st = $('.hstamp', card), far = () => Math.min(110, card.clientWidth * .28);
+    card.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a')) return; x0 = e.clientX; dx = 0; card.style.animation = 'none'; card.style.transition = 'none'; card.setPointerCapture(e.pointerId); });
+    card.addEventListener('pointermove', (e) => { if (x0 === null) return; dx = e.clientX - x0; card.style.transform = `translateX(${dx}px) rotate(${dx / 28}deg)`; st.textContent = way[dx < 0 ? 0 : 1]; st.className = 'hstamp ' + (dx < 0 ? 'l' : 'r'); st.style.opacity = Math.min(1, Math.abs(dx) / far()); });
+    const end = (e) => { if (x0 === null) return; x0 = null; const go = e.type === 'pointerup' && Math.abs(dx) > far(); card.style.transition = reduce ? 'none' : 'transform .22s ease-out, opacity .22s'; if (go) { const c = way[dx < 0 ? 0 : 1]; card.style.transform = `translateX(${dx < 0 ? -120 : 120}%) rotate(${dx < 0 ? -12 : 12}deg)`; card.style.opacity = 0; setTimeout(() => done(c), reduce ? 0 : 200); } else { card.style.transform = ''; st.style.opacity = 0; } };
+    card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+  }
   /* ---------- One hand of Sort your people ---------- */
   function hand(A) {
     const el = $('#hand'); if (!el) return; const ppl = ['MAMA WANJIKU', 'JOSEPH MAINA MECHANIC', 'KEVIN OTIENO', 'ESTHER NJERI'].map((n) => A.people.find((p) => p.name === n)).filter(Boolean);
+    const WAY = { 'MAMA WANJIKU': ['Friends', 'Family'], 'JOSEPH MAINA MECHANIC': ['Family', 'Services'], 'KEVIN OTIENO': ['Services', 'Friends'], 'ESTHER NJERI': ['Friends', 'House help'] };
     const cats = [['👵', 'Family'], ['🎉', 'Friends'], ['🛵', 'Services'], ['🧺', 'House help']], sum = {}; let i = 0;
     const tally = () => { const r = Object.entries(sum).sort((a, b) => b[1] - a[1]), mx = r.length ? r[0][1] : 1; return r.length ? `<div class="htally">${r.map(([c, v]) => `<div><span>${(cats.find((x) => x[1] === c) || [''])[0]} ${esc(c)}</span><i style="--w:${Math.max(3, (v / mx) * 100)}%"></i><b>KES ${n0(v / A.monthsEq)} a month</b></div>`).join('')}</div>` : ''; };
     const JO = ppl.find((p) => /MECHANIC/.test(p.name)), JOB = JO ? A.outs.filter((t) => t.person && t.party === JO.name).map((t) => t.amt) : [];
     const jobs = () => { const s = $('#jsum'), on = $$('.jobs [aria-pressed="true"]', el).reduce((a, b) => a + JOB[+b.dataset.j], 0), all = JOB.reduce((a, b) => a + b, 0); if (s) s.innerHTML = `Labour <b>KES ${n0(all - on)}</b> · Spare parts <b>KES ${n0(on)}</b>`; };
     const draw = (focus) => {
       const p = ppl[i];
-      el.innerHTML = p ? `<div class="hcard" style="--n:${ppl.length - i - 1}"><p class="small muted">${i + 1} of ${ppl.length}</p><h3 tabindex="-1">${esc(tc(p.name))}</h3><p>${p.count} sends, usually KES ${n0(p.typical)}</p><div class="gpicks">${cats.map(([e, c]) => `<button type="button" data-c="${esc(c)}"><span aria-hidden="true">${e}</span> ${esc(c)}</button>`).join('')}</div></div>${tally()}`
-        : `<div class="hcard"><h3 tabindex="-1">One person, two jobs</h3><p>Joseph the mechanic got ${JOB.length} payments. Tap the ones you think were spare parts.</p><div class="jobs">${JOB.map((v, k) => `<button type="button" aria-pressed="false" data-j="${k}">${n0(v)}</button>`).join('')}</div><p class="jsum" id="jsum" role="status"></p><p class="small muted">Do the same for a gardener's wages and farm tools, or a daughter's upkeep and school fees.</p><p><a class="textlink" href="#try">Sort my own people</a> <button class="linkbtn" type="button" id="hagain">Deal again</button></p></div>${tally()}`;
+      el.innerHTML = p ? `<div class="hcard" style="--n:${ppl.length - i - 1}"><p class="small muted">${i + 1} of ${ppl.length}</p><h3 tabindex="-1">${esc(tc(p.name))}</h3><p>${p.count} sends, usually KES ${n0(p.typical)}</p><div class="hways" aria-hidden="true"><span>← ${esc(WAY[p.name][0])}</span><span>${esc(WAY[p.name][1])} →</span></div><b class="hstamp" aria-hidden="true"></b><p class="small muted hor">Swipe the card, or tap one:</p><div class="gpicks">${cats.map(([e, c]) => `<button type="button" data-c="${esc(c)}"><span aria-hidden="true">${e}</span> ${esc(c)}</button>`).join('')}</div></div>${tally()}`
+        : `<div class="hcard"><h3 tabindex="-1">One person, two jobs</h3><p>Joseph the mechanic got ${JOB.length} payments. Tap the ones you think were spare parts.</p><div class="jobs">${JOB.map((v, k) => `<button type="button" aria-pressed="false" data-j="${k}">${n0(v)}</button>`).join('')}</div><p class="jsum" id="jsum" role="status"></p><p class="small muted">Do the same for a gardener's wages and farm tools, or a daughter's upkeep and school fees.</p><p><a class="textlink" href="#try">Do this with my own statement</a> <button class="linkbtn" type="button" id="hagain">Deal again</button></p></div>${tally()}`;
       if (focus) $('h3', el).focus({ preventScroll: true });
-      $$('[data-c]', el).forEach((b) => { b.onclick = () => { sum[b.dataset.c] = (sum[b.dataset.c] || 0) + p.total; i++; if (i === 1 && window.pdTrack) pdTrack('Demo played', { with: 'sort' }); draw(true); }; });
+      const pick = (c) => { sum[c] = (sum[c] || 0) + p.total; i++; if (i === 1 && window.pdTrack) pdTrack('Demo played', { with: 'sort' }); draw(true); };
+      $$('[data-c]', el).forEach((b) => { b.onclick = () => pick(b.dataset.c); });
+      if (p) swipeCard($('.hcard', el), WAY[p.name], pick);
       if (!p) { $$('.jobs button', el).forEach((b) => { b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); jobs(); }; }); jobs(); }
       const ag = $('#hagain'); if (ag) ag.onclick = () => { i = 0; Object.keys(sum).forEach((k) => delete sum[k]); draw(true); };
     };
     draw(false);
   }
-  { const l = $('#later'); if (l) l.href = 'https://wa.me/?text=' + encodeURIComponent('Reminder to self: load my M-PESA statement and see my year. https://pesa.mark.co.ke/#try'); }
+  { const l = $('#later'); if (l) l.href = 'https://wa.me/?text=' + encodeURIComponent('Reminder to self: add my M-PESA statement and see my year. https://pesa.mark.co.ke/#try'); }
 
   /* ---------- Your turn: paste, and see each SMS recognised here ---------- */
   (function () {
@@ -270,7 +281,7 @@ TJW3F5YC8L Confirmed. Ksh640.00 paid to KPLC PREPAID for account 37185520496 on 
       const item = (t, i) => { const k = KIND[t.type], c = k ? k[1] : t.dir; return `<li class="slip ${c}" style="--i:${Math.min(i, 9)}"><span class="slip-in"><b>${k ? '' : t.dir === 'in' ? '+' : '−'}${esc(M(t.amt))}</b><span>${esc(k ? k[0] : tc(t.party || 'Payment'))}</span><em>${esc(k ? 'Overdraft or loan' : t.category || (t.dir === 'in' ? 'Money in' : 'Money out'))}</em></span></li>`; };
       out.innerHTML = `<h3 tabindex="-1">${rows.length === 1 ? 'We read 1 SMS' : `We read ${n0(rows.length)} ${rows.length > 30 ? 'transactions' : 'SMS'}`}${sample ? ' from the sample' : ''}</h3><ul class="slips">${rows.slice(0, 6).map(item).join('')}</ul>${rows.length > 6 ? `<p class="small muted">And ${n0(rows.length - 6)} more.</p>` : ''}
         <p class="slip-sum"><span class="in">${esc(M(sum('in')))} in</span><span class="out">${esc(M(sum('out')))} out</span>${fz ? `<span class="credit">${esc(M(fz))} Fuliza</span>` : ''}<span>${esc(M(fee))} in charges</span></p>
-        ${enough ? '<figure class="y3-fig" id="mineYear"></figure><div class="btn-row"><button class="btn" type="button" id="mineTell">Read my full story</button></div>' : `<p>${sample ? 'That is what happens to yours.' : 'That is all it takes.'} The patterns appear when it has a few months to read.</p><div class="btn-row"><a class="btn" href="#start" data-go="pdf">Load my year</a><button class="linkbtn" type="button" id="mineAgain">Paste more SMS</button></div>`}`;
+        ${enough ? '<figure class="y3-fig" id="mineYear"></figure><div class="btn-row"><button class="btn" type="button" id="mineTell">Read my full story</button></div>' : `<p>${sample ? 'That is what happens to yours.' : 'That is all it takes.'} The patterns appear when it has a few months to read.</p><div class="btn-row"><a class="btn" href="#start" data-go="pdf">Add my statement</a><button class="linkbtn" type="button" id="mineAgain">Paste more SMS</button></div>`}`;
       out.hidden = false; const h3 = $('h3', out); h3.focus({ preventScroll: true }); out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
       requestAnimationFrame(() => requestAnimationFrame(() => out.classList.add('dealt')));
       if (enough) { const f = $('#mineYear'); A.provider = R.provider; live = window.PDYear3D && window.PDYear3D.mount(f, A); if (!live) f.remove(); $('#mineTell').onclick = () => window.PDApp && window.PDApp.tell(R); }
@@ -320,7 +331,7 @@ TJW3F5YC8L Confirmed. Ksh640.00 paid to KPLC PREPAID for account 37185520496 on 
     { const c = $('canvas', V('wrapped')); if (c && window.PDYear3D.ring) window.PDYear3D.ring(c.getContext('2d'), A, { cx: 140, cy: 140, r: 136, t: 1 }); }
 
     // AI: the question, and who it can go to
-    V('ai').innerHTML = `<span class="aq-b">Charges cost me ${M(A.feesTotal)}. Which could I have avoided?</span><span class="aq-b two">What should I change first?</span><span class="aq-l">${Object.keys(AIS).map((k) => `<span class="ai" data-ai="${k}"></span>`).join('')}</span>`;
+    V('ai').innerHTML = `<span class="aq-b">Here is my M-PESA year in numbers. I paid ${M(A.feesTotal)} in charges. What should I change first?</span><span class="aq-n">Copy our prompt and paste it into:</span><span class="aq-l">${Object.keys(AIS).map((k) => `<span class="ai" data-ai="${k}"></span>`).join('')}</span>`;
     $$('.ai', V('ai')).forEach(fillAi);
     ['credit', 'budget', 'sort', 'wrapped', 'ai'].forEach(seen);
   }

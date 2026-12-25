@@ -2,6 +2,16 @@
 
 The public version is on the site under "What's new". Keep the two in step. Each entry: date, AI model, what changed.
 
+## 25 December 2026, built with Claude Opus 5.6
+- Category names people use here: Groceries is now Shopping, Education is School fees, Going out is Sherehe (Shopping became Other shopping). Saved budgets are carried over through `RENAMED` in `app/js/merchants.js`.
+- The home-page phone reads a statement line by line, with SMS as a second option. It starts when it comes on screen; before, it ran at page load and had finished before anyone scrolled to it.
+- Swipe Amani's people left or right on the home page.
+- A person whose payments are all labelled counts as sorted, and each label gets its own budget line. Before, they stayed under "not sorted yet".
+- Undo covers payment labels too, stays available at the end, and a "Sorted so far" row brings back anyone. Payment labels can be removed.
+- "Start sorting" now lands on the first card on phones.
+- Search and AI assistants: robots.txt, sitemap, llms.txt, structured data that mirrors the questions on the page, a clearer title, and a real 404 page.
+- Clearer words: who Amani is, what Fuliza costs, how to use your own AI, and the 6 patterns.
+
 ## 24 December 2026 (second release), built with Claude Opus 5.6
 - The 3D year measures the space its words leave and fits itself there, so the two no longer collide on squarer laptop windows, tablets or phones held sideways. A key explains the colours.
 - Loading page: the statement comes first, with a "Choose the PDF" short cut above the instructions; less used routes fold away.

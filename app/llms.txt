@@ -1,0 +1,56 @@
+# Pesadithi
+
+> Add your M-PESA statement and see your charges, what Fuliza and M-Shwari cost you, who you send money to, and a monthly budget. Free. Read on your phone, never uploaded.
+
+Pesadithi (pesa + hadithi, "your money story") is a free web tool for people in Kenya, made by Mark Kaigwa (https://mark.co.ke). It is in beta. It isn't made by or linked to Safaricom, any wallet or any bank, and it isn't financial advice.
+
+## What it does
+- Reads M-PESA statement PDFs, several at once, and M-PESA SMS
+- Adds up the M-PESA charges in your records
+- Shows the days you owed Fuliza and what borrowing cost
+- Labels payments by person and by purpose
+- Builds a monthly budget and compares the last six months with the six before
+- Makes an M-PESA Wrapped as pictures or video
+- Writes a prompt, without names, for your own AI assistant
+
+## Limits
+- Full support: M-PESA in Kenya. Beta: Airtel Money and MTN MoMo SMS.
+- Statements leave out some Fuliza daily charges, so borrowing costs can be higher than shown.
+- The example on the home page (Amani) is invented sample data.
+
+## Questions and answers
+
+### What is Pesadithi?
+Pesadithi is a free web tool, made in Kenya by Mark Kaigwa, that reads your M-PESA statement or SMS. It shows what you paid in charges, what Fuliza and M-Shwari cost you, who you send money to, and turns it into a monthly budget. The name joins pesa and hadithi: your money story.
+
+### How do I get my M-PESA statement?
+Ask for it in the M-PESA app or on *334#. Safaricom emails you a PDF, locked with a code it sends by SMS. Add the PDF here, type the code, and your story is ready in about 5 minutes. You can add several statements at once.
+
+### Does my data leave my phone or laptop?
+No. The page reads your file inside your browser. There is no server that could receive it and no account. We count anonymous steps, like "story made", to see if the tool works for people; never your amounts, names or messages. Close the tab and it's gone.
+
+### Will Safaricom, my bank or my employer know?
+No. Pesadithi never contacts anyone. It reads the SMS and statements you already have. It isn't made by or linked to any wallet or bank.
+
+### Why should I trust a stranger's website?
+You shouldn't have to. Every line is open source on GitHub, the page blocks itself from sending data anywhere, and you can run the offline test above. It's made by Mark Kaigwa, in public.
+
+### Is the PDF password my M-PESA PIN?
+Never. Statements are locked with a one-off code sent by SMS. Nothing here will ever ask for your PIN. If anything does, close it.
+
+### What if someone picks up my phone afterwards?
+Nothing stays unless you tick "Remember". Even then only your category labels and targets are kept, with people stored as scrambled codes. "Clear my data" wipes it in two taps.
+
+### I'm a bit embarrassed by my numbers.
+Most people are. Nobody sees them but you, and the story is about timing, not judgement: when money arrives, how fast it goes, what borrowing costs. It never scolds.
+
+### What if it reads something wrong?
+You'll see a list of every SMS it couldn't read, and estimates are labelled as estimates. Your official statement is always the final word.
+
+### Is it free? What's the catch?
+It's free today, with no ads. This is a prototype, and how people use it shapes what comes next. If a paid version ever comes, it will be plainly marked, and your data will still stay with you.
+
+## Links
+- [Open Pesadithi](https://pesa.mark.co.ke/)
+- [Source code, Apache 2.0](https://github.com/mkaigwa/pesadithi-lab)
+- [Mark Kaigwa](https://mark.co.ke/)
