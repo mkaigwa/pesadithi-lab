@@ -44,6 +44,15 @@
 .year.still .beat { position: static; opacity: 1; transform: none; translate: none; width: auto; margin-bottom: 26px; }
 .year.still .year-hint { display: none; } .year.still .play-beat { pointer-events: auto; margin: 0; }
 .year.still .year-foot { position: static; transform: none; order: 3; } .year.still .year-reader { position: static; width: auto; opacity: 1; visibility: visible; pointer-events: auto; }
+/* The same rules before the script runs, so the page does not jump by a full screen */
+@media (prefers-reduced-motion: reduce) {
+.year { height: auto; }
+.year .year-stage { position: static; height: auto; overflow: visible; display: flex; flex-direction: column; }
+.year #yearCanvas { position: static; order: 2; height: 56vh; }
+.year .year-copy { position: static; transform: none; padding-top: 28px; }
+.year .beat { position: static; opacity: 1; transform: none; translate: none; width: auto; margin-bottom: 26px; }
+}
+
 
 /* The day reader */
 .y3-read { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: baseline; font-size: 15px; background: color-mix(in srgb, var(--bg) 94%, transparent); border-radius: 12px; padding: 4px 0; }

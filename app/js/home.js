@@ -4,7 +4,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const n0 = (v) => Math.round(v).toLocaleString('en-GB');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const tc = (s) => String(s).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  const tc = (s) => window.PDParse.titleCase(s);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const C = { in: '#17803f', out: '#d23b2e', credit: '#b3123a', loan: '#e08a00', fee: '#5b6670', ink: '#0f2620', line: '#dce4e0', mint: '#e4f4ec', brand: '#17694e' };
 
@@ -279,7 +279,7 @@ TJW3F5YC8L Confirmed. Ksh640.00 paid to KPLC PREPAID for account 37185520496 on 
       const span = A ? A.nDays : 1, enough = rows.length >= 20 && span >= 14, fee = rows.reduce((s, t) => s + (t.fee || 0), 0), sum = (d) => rows.filter((t) => t.dir === d && !KIND[t.type]).reduce((s, t) => s + t.amt, 0), fz = rows.filter((t) => t.type === 'credit_draw').reduce((s, t) => s + t.amt, 0);
       say('');
       const item = (t, i) => { const k = KIND[t.type], c = k ? k[1] : t.dir; return `<li class="slip ${c}" style="--i:${Math.min(i, 9)}"><span class="slip-in"><b>${k ? '' : t.dir === 'in' ? '+' : '−'}${esc(M(t.amt))}</b><span>${esc(k ? k[0] : tc(t.party || 'Payment'))}</span><em>${esc(k ? 'Overdraft or loan' : t.category || (t.dir === 'in' ? 'Money in' : 'Money out'))}</em></span></li>`; };
-      out.innerHTML = `<h3 tabindex="-1">${rows.length === 1 ? 'We read 1 SMS' : `We read ${n0(rows.length)} ${rows.length > 30 ? 'transactions' : 'SMS'}`}${sample ? ' from the sample' : ''}</h3><ul class="slips">${rows.slice(0, 6).map(item).join('')}</ul>${rows.length > 6 ? `<p class="small muted">And ${n0(rows.length - 6)} more.</p>` : ''}
+      out.innerHTML = `<h3 tabindex="-1">${rows.length === 1 ? 'We read 1 SMS' : `We read ${n0(rows.length)} ${rows.length > 30 ? 'transactions' : 'SMS'}`}${sample ? ' from the sample' : ''}</h3>${R.repeats ? `<p class="small muted">${n0(R.repeats)} ${R.repeats === 1 ? 'was a repeat, so we counted it' : 'were repeats, so we counted each'} once.</p>` : ''}<ul class="slips">${rows.slice(0, 6).map(item).join('')}</ul>${rows.length > 6 ? `<p class="small muted">And ${n0(rows.length - 6)} more.</p>` : ''}
         <p class="slip-sum"><span class="in">${esc(M(sum('in')))} in</span><span class="out">${esc(M(sum('out')))} out</span>${fz ? `<span class="credit">${esc(M(fz))} Fuliza</span>` : ''}<span>${esc(M(fee))} in charges</span></p>
         ${enough ? '<figure class="y3-fig" id="mineYear"></figure><div class="btn-row"><button class="btn" type="button" id="mineTell">Read my full story</button></div>' : `<p>${sample ? 'That is what happens to yours.' : 'That is all it takes.'} The patterns appear when it has a few months to read.</p><div class="btn-row"><a class="btn" href="#start" data-go="pdf">Add my statement</a><button class="linkbtn" type="button" id="mineAgain">Paste more SMS</button></div>`}`;
       out.hidden = false; const h3 = $('h3', out); h3.focus({ preventScroll: true }); out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });

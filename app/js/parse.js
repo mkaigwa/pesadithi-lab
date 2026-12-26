@@ -281,14 +281,25 @@
   };
 
   /* ---------- Entry point ---------- */
+  /* Names arrive in capitals. An apostrophe is part of the name (Nyong'o, Ng'ang'a), except after a lone O (O'Brien) */
+  const INITIALS = /^(kplc|kcb|ncba|dtb|kra|nssf|sha|nhif|helb|mtn|atm|pdq|dstv|gotv|jkia|sgr|usd|kes|tv|uk|cic|icea|ntsa|m-pesa)$/i;
+  P.titleCase = function (s) {
+    return String(s || '').toLowerCase().replace(/[^\s,&/()]+/g, (w) => INITIALS.test(w) ? w.toUpperCase() : w.replace(/(^|[-.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/^O(['’])(\p{L})/u, (m, a, b) => 'O' + a + b.toUpperCase()));
+  };
+  /* The same confirmation pasted twice is one payment. Only an M-PESA code can prove it, so messages without one are all kept. */
+  P.dropRepeats = function (msgs) {
+    const seen = new Set(); let repeats = 0;
+    const kept = msgs.filter((m) => { const t = m.text.replace(/\s+/g, ' ').trim(); if (!/^[A-Z0-9]{10}\s*confirmed/i.test(t)) return true; if (seen.has(t)) { repeats++; return false; } seen.add(t); return true; });
+    return { msgs: kept, repeats };
+  };
   P.fromMessages = function (raw, name) {
-    const msgs = P.splitMessages(raw, name);
+    const { msgs, repeats } = P.dropRepeats(P.splitMessages(raw, name));
     if (!msgs.length) return { txs: [], skipped: [], provider: null, messages: 0 };
     // CSV statement pasted or uploaded
     if (/Receipt No/i.test(raw.slice(0, 400)) && /,/.test(raw.slice(0, 400))) { const r = P.mpesaStatementCsv(raw); return { ...r, provider: 'M-PESA', messages: r.txs.length, kind: 'statement' }; }
     const prov = P.detect(msgs);
     const r = prov === 'mpesa' ? P.mpesaSms(msgs) : P.genericSms(msgs, prov === 'mtn' ? 'MTN MoMo' : 'Airtel Money');
-    return { ...r, provider: prov === 'mpesa' ? 'M-PESA' : prov === 'mtn' ? 'MTN MoMo' : 'Airtel Money', messages: msgs.length, kind: 'sms' };
+    return { ...r, provider: prov === 'mpesa' ? 'M-PESA' : prov === 'mtn' ? 'MTN MoMo' : 'Airtel Money', messages: msgs.length, repeats, kind: 'sms' };
   };
 
   let pdfLib = null;

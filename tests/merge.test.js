@@ -43,3 +43,12 @@ test('the header gives the dates and the number, however the number is written',
   assert.equal(P.statementNumber(t), '700000000');
   assert.equal(P.statementNumber('Mobile Number: 254712345678 Email'), P.statementNumber('Mobile Number 0712 345 678  Statement'));
 });
+
+test('the same M-PESA SMS pasted twice counts once', () => {
+  const sms = 'TIQ5AAAA7S Confirmed. Ksh2,350.00 paid to NAIVAS WESTLANDS. on 26/9/26 at 6:41 PM.New M-PESA balance is Ksh46,830.00. Transaction cost, Ksh0.00.';
+  const r = P.fromMessages(sms + '\n\n' + sms, 'pasted');
+  assert.equal(r.txs.length, 1); assert.equal(r.repeats, 1);
+});
+test('names keep their apostrophes and bank initials', () => {
+  assert.equal(P.titleCase("NYONG'O-KIPLAGAT"), "Nyong'o-Kiplagat"); assert.equal(P.titleCase("NG'ANG'A WAITHERA"), "Ng'ang'a Waithera"); assert.equal(P.titleCase('KPLC PREPAID'), 'KPLC Prepaid');
+});

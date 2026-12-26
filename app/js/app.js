@@ -34,7 +34,7 @@
   const WD = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
   const ord = (v) => { const s = ['th', 'st', 'nd', 'rd'], m = v % 100; return v + (s[(m - 20) % 10] || s[m] || s[0]); };
   const hourLabel = (hh) => (hh === 0 ? '12am' : hh < 12 ? hh + 'am' : hh === 12 ? '12pm' : (hh - 12) + 'pm');
-  const titleCase = (s) => (s || '').toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\bM-pesa\b/g, 'M-PESA');
+  const titleCase = (s) => window.PDParse.titleCase(s);
   const credit = () => (S.A && S.A.provider === 'M-PESA' ? 'Fuliza' : 'overdraft');
   const coarse = () => matchMedia('(pointer: coarse)').matches;
   const fmtDate = (ts) => d3.utcFormat('%-d %b %Y')(new Date(ts.slice(0, 10) + 'T00:00:00Z'));
@@ -272,7 +272,7 @@
     const nTx = r.txs.filter((t) => t.dir === 'in' || t.dir === 'out').length;
     $('#found').hidden = false; stepTo(3); requestAnimationFrame(() => $('#found').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })); if (!how.quiet) window.pdTrack && pdTrack(how.sample ? 'Sample read' : 'Data loaded', { route: S.src || 'unknown', kind: r.kind || 'sms', months: String(Math.max(1, Math.round(span / 30))) });
     $('#foundTitle').textContent = `We found ${pl(nTx, r.provider + ' transaction')}`;
-    $('#foundText').textContent = (r.kind === 'statement' ? (r.files > 1 ? `Read from ${r.files} statements` : 'Read from your statement') : `${n0(r.txs.length)} of ${pl(r.messages, 'message')} were transactions or loan updates`) + `, from ${fmtDate(ts[0])} to ${fmtDate(ts[ts.length - 1])} (${pl(span, 'day')}). Everything stayed on this device.${note}${r.repeats ? ` ${pl(r.repeats, 'line')} appeared in more than one file and ${r.repeats === 1 ? 'was' : 'were'} counted once.` : ''}${(r.gaps || []).length ? ` No statement covers ${r.gaps.map((g) => `${fmtDate(g.from)} to ${fmtDate(g.to)}`).join(', or ')}, so that time will look empty.` : ''}`;
+    $('#foundText').textContent = (r.kind === 'statement' ? (r.files > 1 ? `Read from ${r.files} statements` : 'Read from your statement') : `${n0(r.txs.length)} of ${pl(r.messages, 'message')} were transactions or loan updates`) + `, from ${fmtDate(ts[0])} to ${fmtDate(ts[ts.length - 1])} (${pl(span, 'day')}). Everything stayed on this device.${note}${r.repeats ? (r.kind === 'sms' ? ` ${pl(r.repeats, 'SMS', 'SMS')} appeared twice and ${r.repeats === 1 ? 'was' : 'were'} counted once.` : ` ${pl(r.repeats, 'line')} appeared in more than one file and ${r.repeats === 1 ? 'was' : 'were'} counted once.`) : ''}${(r.gaps || []).length ? ` No statement covers ${r.gaps.map((g) => `${fmtDate(g.from)} to ${fmtDate(g.to)}`).join(', or ')}, so that time will look empty.` : ''}`;
     showSkipped(r.skipped);
     const months = span / 30.44;
     $$('#periods button').forEach((b) => { const p = +b.dataset.p; b.disabled = p > 1 && p > Math.ceil(months) + 1; });
