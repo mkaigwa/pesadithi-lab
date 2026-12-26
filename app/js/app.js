@@ -278,7 +278,8 @@
     $$('#periods button').forEach((b) => { const p = +b.dataset.p; b.disabled = p > 1 && p > Math.ceil(months) + 1; });
     S.period = months >= 11 ? 12 : months >= 5 ? 6 : months >= 2 ? 3 : 0;
     $$('#periods button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.p === S.period)));
-    periodText();
+    periodText(); $$('#pTotals dd').forEach((d) => { d.textContent = ''; delete d.dataset.v; }); periodTotals();
+    { const t = $('#doneTick'); t.classList.remove('go'); void t.getBoundingClientRect(); t.classList.add('go'); }
     status('Done. Choose a period and read your story.', 'ok');
     $('#found').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('#btnStory').focus({ preventScroll: true });
@@ -290,7 +291,29 @@
     return { start: d.toISOString().slice(0, 10), last };
   }
   function periodText() { if (!S.raw) return; const { start, last } = periodRange(); const first = S.raw.txs.map((t) => t.ts.slice(0, 10)).filter((d) => !start || d >= start).sort()[0]; $('#periodText').textContent = `Your story will cover ${fmtDate(first)} to ${fmtDate(last)}.`; }
-  $$('#periods button').forEach((b) => b.addEventListener('click', () => { S.period = +b.dataset.p; $$('#periods button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); periodText(); }));
+  $$('#periods button').forEach((b) => b.addEventListener('click', () => { S.period = +b.dataset.p; $$('#periods button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); periodText(); periodTotals(true); }));
+  // Totals for the chosen period. Each changed digit rolls up when the figure rises and down when it falls
+  function periodTotals(say) {
+    if (!S.raw) return;
+    const memo = S.raw.totals || (S.raw.totals = {}), T = memo[S.period] || (memo[S.period] = (({ totalIn, totalOut, feesTotal, cur }) => ({ in: totalIn, out: totalOut, fees: feesTotal, cur }))(AN.analyse(S.raw.txs, { start: periodRange().start })));
+    const w = { in: '+' + AN.fmt(T.in, T.cur), out: '−' + AN.fmt(T.out, T.cur), fees: AN.fmt(T.fees, T.cur) };
+    $$('#pTotals dd').forEach((d) => rollTo(d, w[d.dataset.t], T[d.dataset.t]));
+    $('#pTotalsSaid').textContent = say ? `Money in ${AN.fmt(T.in, T.cur)}. Money out ${AN.fmt(T.out, T.cur)}. Fees and charges ${AN.fmt(T.fees, T.cur)}.` : '';
+  }
+  function rollTo(el, txt, v) {
+    const was = el.dataset.v == null ? null : +el.dataset.v, old = el.dataset.txt || '';
+    el.dataset.v = v; el.dataset.txt = txt;
+    if (was == null || was === v || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = txt; return; }
+    const NUM = /[\d,.]+/, up = v > was, now = (txt.match(NUM) || [''])[0], [pre, post = ''] = txt.split(now), n = [...now].reverse(), o = [...(old.match(NUM) || [''])[0]].reverse();
+    const cols = Array.from({ length: Math.max(n.length, o.length) }, (_, i) => [n[i] || '', o[i] || '']).reverse();
+    el.innerHTML = `<span class="sr">${esc(txt)}</span><span class="roll" aria-hidden="true"><span>${esc(pre)}</span>${cols.map(([c, p]) => (c === p ? `<span>${c}</span>` : `<span class="rd"><b>${c || '&nbsp;'}</b><i>${p}</i></span>`)).join('')}<span>${esc(post)}</span></span>`;
+    const run = el.roll = {}, last = [];
+    $$('.rd', el).reverse().forEach((d, k) => { const c = $('b', d), p = $('i', d), opt = { duration: 340, delay: k * 22, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'both' }, w = d.offsetWidth;
+      if (c.textContent === '\u00a0') { c.textContent = ''; d.animate([{ width: w + 'px' }, { width: 0 }], opt); } else if (!p.textContent) d.animate([{ width: 0 }, { width: w + 'px' }], opt);
+      c.animate([{ transform: `translateY(${up ? 100 : -100}%)` }, { transform: 'none' }], opt);
+      last.push(p.animate([{ transform: 'none' }, { transform: `translateY(${up ? -100 : 100}%)` }], opt).finished); });
+    Promise.all(last).then(() => { if (el.roll === run && el.dataset.txt === txt) el.textContent = txt; }, () => {});
+  }
   $('#btnStory').addEventListener('click', () => { if (!S.raw) return; compute(); go('story'); });
   // The home page reads pasted SMS itself, then hands them over here to become a story
   window.PDApp = { tell(r) { S.src = 'paste'; S.demo = false; loaded(r, { quiet: true }); compute(); go('story'); }, playDemo() { $('#btnDemo').click(); const t0 = Date.now(), t = setInterval(() => { if (S.demo && S.A && !$('#v-story').hidden) { clearInterval(t); openStoryMode(); } else if (Date.now() - t0 > 8000) clearInterval(t); }, 60); } };
@@ -565,7 +588,7 @@
     // Which of the six patterns show up in this person's own data
     {
       const pats = patternsOf(A);
-      if (pats.length) chapters.push(['you', 'Which ones are you', ch('you', num() + 'which ones are you', `${pats.length === 1 ? 'One pattern shows' : ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][pats.length] + ' patterns show'} up in ${S.demo ? 'Amani\'s' : 'your'} money`, `<p class="muted">The same patterns show up in wallets across Kenya. Here's the evidence from ${S.demo ? 'her' : 'your'} own SMS.</p><div class="pats">${pats.map(([img, t, ev]) => `<div class="pat">${img ? `<img src="img/roles/${img}.jpg" alt="" loading="lazy">` : '<div class="pat-noimg" aria-hidden="true">10pm–4am</div>'}<div><b>${esc(t)}</b><span>${ev}</span></div></div>`).join('')}</div>`)]);
+      if (pats.length) chapters.push(['you', 'Which ones are you', ch('you', num() + 'which ones are you', `${pats.length === 1 ? 'One pattern shows' : ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][pats.length] + ' patterns show'} up in ${S.demo ? 'Amani\'s' : 'your'} money`, `<p class="muted">The same patterns show up in wallets across Kenya. Here's the evidence from ${S.demo ? 'her' : 'your'} own SMS.</p><div class="pats">${pats.map(([img, t, ev], i) => `<button type="button" class="pat" data-pat="${i}" aria-haspopup="dialog">${img ? `<img src="img/roles/${img}.jpg" alt="" loading="lazy">` : '<span class="pat-noimg" aria-hidden="true">10 PM to 4 AM</span>'}<span class="pat-t"><b>${esc(t)}</b><span>${ev}</span></span><svg class="pat-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}</div>`)]);
     }
     chapters.push(['try', 'What to try', ch('try', 'What to try', sug.length === 1 ? 'One small change the data points to' : `${['', 'One', 'Two', 'Three'][sug.length]} small changes the data points to`, sug.map((s, i) => `<div class="try"><b>Try ${i + 1}</b>${esc(s)}</div>`).join('') + `<div class="next">${S.demo ? '<a href="#start"><b>Try it with my data</b><span class="small muted">Statement PDF, SMS export or pasted messages. Stays on your device.</span></a>' : ''}<a href="#sort"><b>Sort the people</b><span class="small muted">Label who gets sent money, in a quick swipe game.</span></a><a href="#budget"><b>Build a budget</b><span class="small muted">Monthly averages and targets by category.</span></a><a href="#ai"><b>Ask your AI</b><span class="small muted">A prompt and summary for Claude, ChatGPT or Gemini, with no people's names.</span></a><button type="button" data-act="storymode"><b>Story mode (vertical)</b><span class="small muted">A tall 9:16 version to screen-record and share.</span></button><a href="https://mark.co.ke/lab" rel="noopener"><b>More from Mark\'s Lab</b><span class="small muted">Pesadithi is one of the tools Mark builds in public with AI. See the others.</span></a></div>`)]);
     // The short version: the 3 findings that stand out most, scored by how unusual they are. The full story stays one tap away.
@@ -596,6 +619,7 @@
     $$('.find[data-full]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openFull(a.dataset.full); }));
     { const f = $('#storyYear'); if (f && !(window.PDYear3D && PDYear3D.mount(f, A))) f.remove(); }
     drawCharts();
+    { const pats = patternsOf(A); $$('.pat[data-pat]').forEach((c) => c.addEventListener('click', () => openPat(c, pats[+c.dataset.pat], openFull))); }
     $$('#cover .big .v').forEach(countUp);
     $$('[data-act="storymode"]').forEach((b) => b.addEventListener('click', openStoryMode));
     if (!S.calMode) S.calMode = A.hasCredit ? 'credit' : 'net';
@@ -1067,14 +1091,34 @@ ${json}${a.share === 'sms' ? '\n\nMY MONEY MESSAGES:\n[Paste them here]' : ''}`;
   function patternsOf(A) {
     const their = S.demo ? 'her' : 'your';
     const pats = []; const spendPeople = d3.sum(A.people, (p) => p.total); const pochiIn = d3.sum(A.ins.filter((t) => t.pochi), (t) => t.amt); const borrowCost = A.creditFees + A.loanCost;
-    if (A.lifespan != null && A.lifespan <= 10) pats.push(['flat', 'The dry week', `Half of ${their} big payments were gone in ${A.lifespan.toFixed(1)} days.`]);
-    if (A.hasCredit && A.creditDays >= 10) pats.push(['fuliza', 'The Fuliza bridge', `${pl(A.creditDays, 'day')} owing Fuliza, for ${F(A.creditFees)} in charges.`]);
-    if (A.spend > 0 && spendPeople / A.spend >= 0.12) pats.push(['first', 'The family bank', `${pct(spendPeople / A.spend)} of spending went to people. Sort them to see how much is family.`]);
-    if (pochiIn > 0) pats.push(['hustle', 'Two wallets, one phone', `${F(pochiIn)} came in through Pochi la Biashara.`]);
-    if (A.ownOut > 0 && borrowCost > 0) pats.push(['chama', 'Saving while borrowing', `${F(A.ownOut)} went to savings and banks while borrowing cost ${F(borrowCost)}.`]);
-    if (A.txFees > 0 && A.spend > 0 && A.txFees / A.spend >= 0.005) pats.push(['sib', 'The small charges', `${F(A.txFees)} in transaction charges${A.avoidableTotal ? `, and ${F(A.avoidableTotal)} that could have been avoided` : ''}.`]);
-    if (A.habits.lateNightShare >= 0.08) pats.push([null, 'The 2am wallet', `${pct(A.habits.lateNightShare)} of spending happened between 10pm and 4am.`]);
+    if (A.lifespan != null && A.lifespan <= 10) pats.push(['flat', 'The dry week', `Half of ${their} big payments were gone in ${A.lifespan.toFixed(1)} days.`, { r: A.lifespan / 30, v: A.lifespan.toFixed(1) + ' days', of: 'of a 30-day month before half was gone', c: 'out', to: 'drain' }]);
+    if (A.hasCredit && A.creditDays >= 10) pats.push(['fuliza', 'The Fuliza bridge', `${pl(A.creditDays, 'day')} owing Fuliza, for ${F(A.creditFees)} in charges.`, { r: A.creditDays / A.nDays, v: pl(A.creditDays, 'day'), of: `of ${n0(A.nDays)} ended owing Fuliza`, c: 'credit', to: 'credit' }]);
+    if (A.spend > 0 && spendPeople / A.spend >= 0.12) pats.push(['first', 'The family bank', `${pct(spendPeople / A.spend)} of spending went to people. Sort them to see how much is family.`, { r: spendPeople / A.spend, v: F(spendPeople), of: `went to people, out of ${F(A.spend)} spent`, c: 'out', to: 'where' }]);
+    if (pochiIn > 0) pats.push(['hustle', 'Two wallets, one phone', `${F(pochiIn)} came in through Pochi la Biashara.`, { r: pochiIn / A.totalIn, v: pct(pochiIn / A.totalIn), of: 'of all the money that came in', c: 'in', to: 'flow' }]);
+    if (A.ownOut > 0 && borrowCost > 0) pats.push(['chama', 'Saving while borrowing', `${F(A.ownOut)} went to savings and banks while borrowing cost ${F(borrowCost)}.`, { r: borrowCost / A.ownOut, v: F(borrowCost), of: `spent on borrowing, against ${F(A.ownOut)} set aside`, c: 'credit', to: 'credit' }]);
+    if (A.txFees > 0 && A.spend > 0 && A.txFees / A.spend >= 0.005) pats.push(['sib', 'The small charges', `${F(A.txFees)} in transaction charges${A.avoidableTotal ? `, and ${F(A.avoidableTotal)} that could have been avoided` : ''}.`, A.avoidableTotal && A.feesTotal ? { r: A.avoidableTotal / A.feesTotal, v: F(A.avoidableTotal), of: `avoidable, out of ${F(A.feesTotal)} in all fees and charges`, c: 'out', to: 'price' } : { to: 'price' }]);
+    if (A.habits.lateNightShare >= 0.08) pats.push([null, 'The 2am wallet', `${pct(A.habits.lateNightShare)} of spending happened between 10pm and 4am.`, { r: A.habits.lateNightShare, v: pct(A.habits.lateNightShare), of: 'of spending, in 6 hours of the night', c: 'out', to: 'habits' }]);
     return pats;
+  }
+  // A pattern card grows into its full page: the evidence drawn, then the tip from the matching home page card
+  let patVT = null;
+  function openPat(card, [img, t, ev, x], openFull) {
+    const d = $('#patView'), home = img && $(`.seen-card img[src$="/${img}.jpg"]`), tip = home && $('.seen-tip', home.closest('.seen-card'));
+    const w = x.r == null ? 0 : Math.max(1.5, Math.min(100, x.r * 100));
+    d.innerHTML = `<div class="pv-in">${img ? `<img src="img/roles/${img}.jpg" alt="">` : '<div class="pat-noimg" aria-hidden="true">10 PM to 4 AM</div>'}<div class="pv-b"><h2 id="pvT">${esc(t)}</h2><p class="pv-ev">${ev}</p>${w ? `<div class="pv-fig"><b style="color:var(--${x.c})">${x.v}</b><span>${x.of}</span><div class="pv-bar" aria-hidden="true"><i style="width:${w.toFixed(1)}%;background:var(--${x.c})"></i></div></div>` : ''}${tip ? `<div class="pv-tip">${tip.innerHTML}</div>` : ''}<div class="btn-row">${document.getElementById(x.to) ? '<button class="btn" type="button" data-pv="chart">See the chart</button>' : ''}</div></div></div><button class="pv-x" type="button" data-pv="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+    const parts = (on, box) => { box.style.viewTransitionName = on ? 'pat-card' : ''; const p = $('img, .pat-noimg', box); if (p) p.style.viewTransitionName = on ? 'pat-photo' : ''; };
+    const move = (from, to, change) => {
+      if (patVT) patVT.skipTransition();
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return Promise.resolve(); }
+      parts(true, from); document.documentElement.classList.add('pat-vt');
+      const vt = patVT = document.startViewTransition(() => { parts(false, from); change(); parts(true, to); });
+      return vt.finished.catch(() => {}).then(() => { parts(false, to); if (patVT === vt) { patVT = null; document.documentElement.classList.remove('pat-vt'); } });
+    };
+    const shut = () => { if (!d.open) return; move(d, card, () => { d.close(); card.focus({ preventScroll: true }); }); };
+    d.oncancel = (e) => { e.preventDefault(); shut(); };
+    d.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (e.target === d || (b && b.dataset.pv === 'close')) shut(); else if (b) { d.close(); openFull(x.to); } };
+    const pic = $('img', d), go = () => move(card, d, () => { d.showModal(); d.scrollTop = 0; });
+    if (pic && pic.decode) pic.decode().then(go, go); else go();
   }
   /* ---------------- Story mode (tall 9:16, to post or record) ---------------- */
   const SM = { i: 0, slides: [], timer: null, opener: null, rec: false, count: null, said: {} };
