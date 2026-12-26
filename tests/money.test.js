@@ -156,3 +156,8 @@ test('statement and SMS: moving money between Pochi and M-PESA is neither income
   const r = P.mpesaSms(sms('TJX7G9HA2M Confirmed. Ksh3,000.00 moved from Pochi la Biashara to M-PESA on 4/10/26 at 8:05 AM. New M-PESA balance is Ksh3,000.00.'));
   assert.equal(r.txs[0].type, 'own_transfer');
 });
+
+test('SMS: the Pochi advert at the end of an ordinary receipt does not make it a Pochi payment', () => {
+  const r = P.mpesaSms(sms('TK6CYTADLH Confirmed.You have received Ksh148,250.00 from Equity Bulk Account 300600 on 26/11/25 at 4:40 PM New M-PESA balance is Ksh148,250.00. Separate personal and business funds through Pochi la Biashara on *334#.'));
+  assert.equal(r.txs[0].pochi, false);
+});

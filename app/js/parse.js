@@ -117,8 +117,10 @@
         // Moving money between your own Pochi and M-PESA wallets: not income, not spending
         txs.push({ ...base, type: 'own_transfer', dir: 'none', amt: num(r[1]), party: 'Pochi la Biashara' });
       } else if ((r = t.match(new RegExp('received ' + A + ' from (.+?) on \\d', 'i')))) {
+        // Safaricom ends ordinary receipts with this advert. It says nothing about where the money went
+        const AD = /Separate personal and business funds through Pochi[^#]*#?/i;
         const pochi = /\s+(?:to|into|in) your Pochi(?: la Biashara)?/i;
-        const raw = r[2].replace(pochi, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochi.test(r[2]) || /Pochi/i.test(t) });
+        const raw = r[2].replace(pochi, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochi.test(r[2]) || /Pochi/i.test(t.replace(AD, '')) });
       } else if ((r = t.match(new RegExp(A + ' (sent|paid) to (.+?)(?: for account (.+?))? on \\d', 'i')))) {
         const raw = r[3]; const kind = r[2] === 'paid' ? 'till' : r[4] ? 'paybill' : 'sent';
         txs.push({ ...base, type: kind, dir: 'out', amt: num(r[1]), party: stripPhone(raw), account: r[4] || null, fee: tc(t), person: kind === 'sent' || (kind === 'till' && hasPhone(raw)) });
