@@ -19,5 +19,6 @@ Rules
 - Type (locked Nov 2026): Besley for headings and big numbers, Hanken Grotesk for text, JetBrains Mono for times and codes. The phone mock-up uses Roboto, as Android does.
 - Never use: Inter, Fraunces, Bricolage Grotesque, Young Serif, Funnel Display, Montserrat, Raleway, Merriweather, Source Serif, Poppins, Outfit, Space Grotesk, Archivo, Public Sans. Literata reads too thin.
 - Motion: charts reveal as they scroll in (bars grow, lines draw, dots drop), big figures count up, and the home page reads a phone's money texts and labels them. Everything respects reduced motion.
+- What just happened: a tick draws only after data has been read, never before. Period totals roll up when a figure rises and down when it falls. A pattern card grows into its full view and back.
 - Story mode is the Wrapped: one full-bleed colour per slide (green for money in, red for money out, blue for Fuliza, deep ink and mint between).
 - No Safaricom, M-PESA, Fuliza or M-Shwari logos: product names appear as plain words only.

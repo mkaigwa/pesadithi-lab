@@ -1103,6 +1103,7 @@ ${json}${a.share === 'sms' ? '\n\nMY MONEY MESSAGES:\n[Paste them here]' : ''}`;
   // A pattern card grows into its full page: the evidence drawn, then the tip from the matching home page card
   let patVT = null;
   function openPat(card, [img, t, ev, x], openFull) {
+    if (!$('#patView').showModal) { openFull(document.getElementById(x.to) ? x.to : 'you'); return; } // older phones: go straight to the chart
     const d = $('#patView'), home = img && $(`.seen-card img[src$="/${img}.jpg"]`), tip = home && $('.seen-tip', home.closest('.seen-card'));
     const w = x.r == null ? 0 : Math.max(1.5, Math.min(100, x.r * 100));
     d.innerHTML = `<div class="pv-in">${img ? `<img src="img/roles/${img}.jpg" alt="">` : '<div class="pat-noimg" aria-hidden="true">10 PM to 4 AM</div>'}<div class="pv-b"><h2 id="pvT">${esc(t)}</h2><p class="pv-ev">${ev}</p>${w ? `<div class="pv-fig"><b style="color:var(--${x.c})">${x.v}</b><span>${x.of}</span><div class="pv-bar" aria-hidden="true"><i style="width:${w.toFixed(1)}%;background:var(--${x.c})"></i></div></div>` : ''}${tip ? `<div class="pv-tip">${tip.innerHTML}</div>` : ''}<div class="btn-row">${document.getElementById(x.to) ? '<button class="btn" type="button" data-pv="chart">See the chart</button>' : ''}</div></div></div><button class="pv-x" type="button" data-pv="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;

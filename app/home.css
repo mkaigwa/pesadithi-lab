@@ -224,3 +224,25 @@ button.pat { width: 100%; grid-template-columns: 112px 1fr 24px; text-align: lef
 html:has(.patview[open]) { overflow: hidden; }
 .pat-vt::view-transition-group(*) { animation-duration: .34s; animation-timing-function: cubic-bezier(.32,.72,0,1); } .pat-vt::view-transition-old(root), .pat-vt::view-transition-new(root) { animation-duration: .24s; } .pat-vt::view-transition-old(pat-card), .pat-vt::view-transition-new(pat-card) { animation-duration: .2s; height: 100%; width: 100%; object-fit: cover; object-position: top; overflow: clip; } .pat-vt::view-transition-old(pat-card) { animation-duration: .07s; } .pat-vt::view-transition-old(pat-photo), .pat-vt::view-transition-new(pat-photo) { height: 100%; width: 100%; object-fit: cover; } .pat-vt::view-transition-group(pat-photo) { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .donetick.go *, .btn[aria-busy="true"]::before { animation: none; } button.pat { transition: none; } }
+
+/* ---- Polish pass, 26 Dec 2026 ---- */
+/* Critique: contrast, readable labels, clear controls */
+.hr .up { color: #c02f23; } html[data-theme="dark"] .hr .up { color: #ff8a7d; }
+html:not([data-theme="dark"]) .rail.full .rstat { color: var(--brand-dk); }
+html[data-theme="dark"] .off-tile.live { background: #17694e; }
+.rail em .nw { font-size: inherit; color: inherit; }
+.seen-check b, .seen-card .seen-tip b { font-size: 14px; letter-spacing: 0; text-transform: none; }
+@media (max-width: 720px) { html .mcta, html[data-theme="dark"] .mcta { background: var(--bg); } }
+.five summary, details.legal summary { justify-content: space-between; gap: 16px; list-style: none; }
+.five summary::-webkit-details-marker, details.legal summary::-webkit-details-marker { display: none; }
+.five summary::after, details.legal summary::after { content: '+'; flex: none; font: 500 22px/1 var(--sans); color: var(--brand); transition: transform .2s cubic-bezier(.23,1,.32,1); }
+.five[open] summary::after, details.legal[open] summary::after { transform: rotate(45deg); }
+.theme-btn { width: 44px; height: 44px; } .top .brand, .faq-more a { display: inline-flex; align-items: center; min-height: 44px; } .top .nav a { min-height: 44px; }
+footer .log a, footer .labback { display: inline-flex; align-items: center; min-height: 44px; }
+/* Motion: a press answers the finger, hover stays on devices that hover, the scroll hint stops asking */
+.tool, .gpicks button, .views button, .readtabs button, .hear { transition: transform .16s cubic-bezier(.23,1,.32,1), background-color .15s, border-color .15s, color .15s; }
+.gpicks button:active, .views button:active, .readtabs button:active, .hear:active, .metoo:active { transform: scale(.97); } .tool:active { transform: scale(.985); }
+.go { transition: transform .2s cubic-bezier(.23,1,.32,1); }
+@media (hover: none) { .tool:hover { background: var(--panel); } .tool:hover .go { transform: none; } }
+.year-hint svg { animation-iteration-count: 3; }
+.swipe-dots i { transition: background-color .2s; }

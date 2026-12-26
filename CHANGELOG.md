@@ -2,6 +2,14 @@
 
 The public version is on the site under "What's new". Keep the two in step. Each entry: date, AI model, what changed.
 
+## 26 December 2026, built with Claude Opus 5.6
+- Fix: Safaricom's Pochi la Biashara advert at the end of ordinary receipts no longer marks the payment as Pochi income (SMS only; statements were not affected). `app/js/parse.js`, with a test.
+- "Which period?" shows money in, money out and charges for each choice. Digits roll up or down with the figure.
+- A tick draws once data has been read.
+- Pattern cards in the story open into a full view: evidence, a tip and the chart. Phones without `<dialog>` go straight to the chart.
+- Home page polish: the bottom bar no longer stays on after jumping to the top, contrast fixes, sentence-case labels, larger tap areas, press feedback.
+- Nothing saved on a phone changes: same storage keys, same formats.
+
 ## 25 December 2026, built with Claude Opus 5.6
 - Category names people use here: Groceries is now Shopping, Education is School fees, Going out is Sherehe (Shopping became Other shopping). Saved budgets are carried over through `RENAMED` in `app/js/merchants.js`.
 - The home-page phone reads a statement line by line, with SMS as a second option. It starts when it comes on screen; before, it ran at page load and had finished before anyone scrolled to it.

@@ -28,7 +28,7 @@
     const render = () => { const on = mq.matches && isHome() && ready && !askIn && !footIn; bar.hidden = !mq.matches || !isHome(); bar.classList.toggle('on', on); bar.inert = !on; };
     if ('IntersectionObserver' in window) {
       // Value first: the bar waits until the pictures have gone by
-      if (gate) new IntersectionObserver((e) => { ready = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; render(); }).observe(gate);
+      if (gate) new IntersectionObserver((e) => { ready = !e[e.length - 1].isIntersecting; render(); }, { rootMargin: '0px 0px 1000000px 0px' }).observe(gate); // everything below the screen counts as "not reached yet", so jumps up or down stay right
       if (ask) new IntersectionObserver((e) => { askIn = e[0].isIntersecting; render(); }).observe(ask);
       if (foot) new IntersectionObserver((e) => { footIn = e[0].isIntersecting; render(); }).observe(foot);
     }
