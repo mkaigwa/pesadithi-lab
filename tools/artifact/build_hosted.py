@@ -17,4 +17,5 @@ s = s.replace('No upload, no sign-up.</p>', 'No upload, no sign-up. In this host
 open(os.path.join(OUT, 'index.html'), 'w').write(s)
 css = open(os.path.join(SRC, 'pesadithi.css')).read()
 open(os.path.join(OUT, 'pesadithi.css'), 'w').write('\n'.join(l for l in css.split('\n') if not l.startswith('@font-face')))
+shutil.copy(os.path.join(SRC, 'home.css'), OUT)
 print('built', OUT)
