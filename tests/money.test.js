@@ -247,3 +247,125 @@ test('statement: a charge given back cancels the charge, not counted as another 
   assert.equal(a2.txFees, 0);
   assert.equal(a2.totalOut, 1000);
 });
+
+// Real Safaricom advert endings seen on ordinary receipts (December 2026). None of them says the money went into Pochi.
+test('SMS: five real Pochi advert endings on ordinary receipts are never Pochi income', () => {
+  const ads = [
+    'Separate personal and business funds through Pochi la Biashara on *334#.',
+    'Pay to POCHI TODAY. Click https://bit.ly/plb-pay',
+    'Dial *334# & join POCHI LA BIASHARA',
+    'Join Pochi la Biashara on *334# NOW & earn 5% commission on Airtime sold!. To reverse, forward this message to 456.',
+    'Separate business funds from personal funds with POCHI on *334#.',
+  ];
+  const codes = ['UAL2K7Q1PA', 'UAL2K7Q1PB', 'UAL2K7Q1PC', 'UAL2K7Q1PD', 'UAL2K7Q1PE'];
+  ads.forEach((ad, i) => {
+    const rec = `${codes[i]} Confirmed.You have received Ksh1,${i}00.00 from PETER OTIENO 0712345678 on ${i + 2}/12/26 at 11:15 AM New M-PESA balance is Ksh9,${i}00.00. ${ad}`;
+    const paid = `${codes[i].slice(0, 9)}Z Confirmed. Ksh250.00 paid to MAMA MBOGA STORES. on ${i + 2}/12/26 at 1:20 PM.New M-PESA balance is Ksh8,${i}50.00. Transaction cost, Ksh0.00. ${ad}`;
+    const r = P.mpesaSms(sms(rec, paid));
+    assert.equal(r.txs.length, 2, ad);
+    assert.equal(r.txs[0].type, 'received', ad);
+    assert.equal(r.txs[0].pochi, false, ad);
+    assert.equal(r.txs[0].party, 'PETER OTIENO', ad);
+    assert.ok(!r.txs.some((t) => t.reversed || t.type === 'reversal'), 'the word "reverse" in an advert is not a reversal: ' + ad);
+    assert.equal(r.txs[1].type, 'till', ad);
+    const a = AN.analyse(r.txs, {});
+    assert.ok(!a.inSources.some((s) => s.source === 'Side hustle (Pochi)'), ad);
+    assert.equal(a.totalIn, 1000 + i * 100, ad);
+  });
+});
+
+test('SMS: a Pochi balance counts only as "New Pochi balance is", not a passing mention', () => {
+  const r = P.mpesaSms(sms('UAL2K7Q1PF Confirmed.You have received Ksh800.00 from PETER OTIENO 0712345678 on 8/12/26 at 11:15 AM New M-PESA balance is Ksh9,800.00. Check your New Pochi la Biashara balance on *334#.'));
+  assert.equal(r.txs[0].pochi, false);
+});
+
+test('statement: money in from a sender with "charge" in the name is money in, not a charge refund', () => {
+  const st = [
+    'TAA0000001 2026-01-02 09:00:00 Funds received from 254712345678 - SUPERCHARGE LTD COMPLETED 2,000.00 2,000.00',
+    'TAA0000002 2026-01-02 10:00:00 Business Payment from 600100 - CHARGE POINT KENYA via API COMPLETED 1,500.00 3,500.00',
+    'TAA0000003 2026-01-02 11:00:00 Received from 254733333333 - SUPER CHARGE AUTOS COMPLETED 500.00 4,000.00',
+    'TAA0000004 2026-01-02 12:00:00 Customer Transfer to 254700000000 - JOHN DOE COMPLETED -1,000.00 3,000.00',
+    'TAA0000004 2026-01-02 12:00:00 Customer Transfer of Funds Charge COMPLETED -13.00 2,987.00',
+  ].join('\n');
+  const r = P.mpesaStatementText(st);
+  assert.ok(!r.txs.some((t) => t.type === 'fee_refund'), 'no charge refund');
+  assert.equal(r.txs.slice(0, 3).map((t) => t.type).join(), 'received,received,received');
+  const a = AN.analyse(r.txs, {});
+  assert.equal(a.totalIn, 4000);
+  assert.equal(a.txFees, 13, 'the real charge still counts');
+});
+
+// SMS reversals follow 15 real ones (2021 to 2026): the reversal has its own code and names the original; the charge
+// is not given back. Codes, names and amounts below are made up.
+const SMS_PAY = [
+  'UAB3QX7K1M Confirmed.You have received Ksh5,000.00 from JANE DOE 0712345678 on 2/1/26 at 9:00 AM New M-PESA balance is Ksh5,000.00.',
+  'UAB3QX9P2N Confirmed. Ksh1,000.00 sent to JOHN DOE 0700000000 on 2/1/26 at 10:00 AM. New M-PESA balance is Ksh3,987.00. Transaction cost, Ksh13.00. Amount you can transact within the day is 498,000.00.',
+];
+const SMS_BACK = 'UAC7RZ4T8B confirmed. Reversal of transaction UAB3QX9P2N has been successfully reversed on 3/1/26 at 9:00 AM and Ksh1,000.00 is credited to your M-PESA account. New M-PESA account balance is Ksh4,987.00.';
+
+test('SMS: a reversed payment (money credited back) is cancelled, but its charge still counts', () => {
+  const r = P.mpesaSms(sms(...SMS_PAY, SMS_BACK));
+  const rv = r.txs.find((t) => t.type === 'reversal');
+  assert.equal(rv.id, 'UAC7RZ4T8B', 'the reversal has its own code');
+  assert.equal(rv.ref, 'UAB3QX9P2N', 'and names the original');
+  assert.equal(rv.moneyDir, 'in');
+  assert.equal(rv.amt, 1000);
+  assert.equal(rv.bal, 4987, 'reads "New M-PESA account balance is"');
+  assert.equal(rv.ts, '2026-01-03T09:00:00');
+  assert.ok(r.txs.find((t) => t.id === 'UAB3QX9P2N').reversed);
+  const a = AN.analyse(r.txs, {});
+  assert.equal(a.totalIn, 5000);
+  assert.equal(a.totalOut, 0, 'the payment is cancelled');
+  assert.equal(a.txFees, 13, 'its charge was not given back');
+  assert.equal(a.feesTotal, 13);
+  assert.equal(a.feeMonths.find((m) => m.month === '2026-01').transaction, 13);
+  assert.equal(a.daily[a.daily.length - 1].balance, 4987);
+});
+
+test('SMS: a reversal that takes money back (debited from) cancels the money received', () => {
+  const r = P.mpesaSms(sms(
+    SMS_PAY[0],
+    'UAD5HM2W6C Confirmed. Reversal of transaction UAB3QX7K1M has been successfully reversed on 2/1/26 at 4:30 PM and Ksh5,000.00 is debited from your M-PESA account. New M-PESA account balance is Ksh0.00.'
+  ));
+  const rv = r.txs.find((t) => t.type === 'reversal');
+  assert.equal(rv.moneyDir, 'out');
+  assert.equal(rv.ref, 'UAB3QX7K1M');
+  assert.equal(rv.bal, 0);
+  assert.ok(r.txs.find((t) => t.id === 'UAB3QX7K1M').reversed);
+  const a = AN.analyse(r.txs, {});
+  assert.equal(a.totalIn, 0, 'money taken back is not income');
+  assert.equal(a.txFees, 0);
+  // A reversal never cancels a record going the same way as the money it moves
+  const odd = P.mpesaSms(sms(SMS_PAY[0], SMS_BACK.replace('UAB3QX9P2N', 'UAB3QX7K1M')));
+  assert.ok(!odd.txs.find((t) => t.id === 'UAB3QX7K1M').reversed, 'money credited back cannot cancel money received');
+});
+
+test('a reversed payment costs the same in a statement and in SMS', () => {
+  const st = [
+    'UAB3QX7K1M 2026-01-02 09:00:00 Funds received from 254712345678 - JANE DOE COMPLETED 5,000.00 5,000.00',
+    'UAB3QX9P2N 2026-01-02 10:00:00 Customer Transfer to 254700000000 - JOHN DOE COMPLETED -1,000.00 4,000.00',
+    'UAB3QX9P2N 2026-01-02 10:00:00 Customer Transfer of Funds Charge COMPLETED -13.00 3,987.00',
+    'UAC7RZ4T8B 2026-01-03 09:00:00 Reversal of UAB3QX9P2N COMPLETED 1,000.00 4,987.00',
+  ].join('\n');
+  const s = AN.analyse(P.mpesaStatementText(st).txs, {}), m = AN.analyse(P.mpesaSms(sms(...SMS_PAY, SMS_BACK)).txs, {});
+  for (const k of ['totalIn', 'totalOut', 'txFees', 'feesTotal']) assert.equal(s[k], m[k], k);
+});
+
+test('SMS: reversing a payment part-paid by Fuliza keeps the Fuliza draw and its access fee', () => {
+  const r = P.mpesaSms(sms(
+    'UAB3QX7K1M Confirmed.You have received Ksh500.00 from JANE DOE 0712345678 on 2/1/26 at 9:00 AM New M-PESA balance is Ksh500.00.',
+    'UAE2KD8F4Q Confirmed. Ksh1,000.00 sent to JOHN DOE 0700000000 on 2/1/26 at 10:00 AM. New M-PESA balance is Ksh0.00. Transaction cost, Ksh13.00.',
+    'UAE2KD8F4Q Confirmed. Fuliza M-PESA amount is Ksh513.00. Access Fee charged Ksh5.13. Total Fuliza M-PESA outstanding amount is Ksh518.13 due on 1/2/26. To check daily charges, Dial *334#',
+    'UAF6NP3V9D confirmed. Reversal of transaction UAE2KD8F4Q has been successfully reversed on 3/1/26 at 9:00 AM and Ksh1,000.00 is credited to your M-PESA account. New M-PESA account balance is Ksh1,000.00.'
+  ));
+  assert.ok(r.txs.find((t) => t.type === 'sent').reversed, 'the payment is cancelled');
+  const draw = r.txs.find((t) => t.type === 'credit_draw');
+  assert.ok(draw && !draw.reversed, 'the Fuliza draw stays');
+  const a = AN.analyse(r.txs, {});
+  assert.equal(a.totalOut, 0);
+  assert.equal(a.txFees, 13, 'the payment charge is kept');
+  assert.equal(a.draws.length, 1);
+  assert.equal(a.creditDrawn, 513);
+  assert.equal(a.accessFees, 5.13, 'the access fee stays Fuliza');
+  assert.equal(a.creditDays > 0, true);
+});

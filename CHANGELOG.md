@@ -2,6 +2,14 @@
 
 The public version is on the site under "What's new". Keep the two in step. Each entry: date, AI model, what changed.
 
+## 27 December 2026, built with Claude Opus 5.5
+- SMS reversals: both directions are read ("is credited to" and "debited from"), the reversal keeps its own code and cancels the transaction whose code it names, and "New M-PESA account balance is" is read. A reversed payment's charge now stays a charge in `app/js/analyse.js` (it was dropped with the payment), so statement and SMS agree. From 15 real reversals, 2021 to 2026: the charge is not given back. `app/js/parse.js`, `app/js/analyse.js`, with tests.
+- Statement charge rule needs "Charge" as a word of its own and skips "Funds received from", "Business Payment from" and "Received from" rows: money from "SUPERCHARGE LTD" was read as a charge given back. With a test.
+- Pochi: five real advert endings added to the tests; "New Pochi balance" counts only as "New Pochi balance is". The story says once that Pochi support is in beta, with a link to mark.co.ke/contact.
+- Cloudflare Web Analytics dropped: its hosts are out of the Content Security Policy, so the beacon Cloudflare injects is blocked even before it is switched off in the dashboard. Page, `DISCLOSURE.md`, `app/llms.txt` and `tools/artifact/build_hosted.py` updated. `DISCLOSURE.md` now lists every step and event counted.
+- `app/_headers` for Cloudflare Pages: nosniff, Referrer-Policy, X-Frame-Options DENY, `frame-ancestors 'none'`, Permissions-Policy, HSTS (one year, this host only).
+- Count-ups clamp at zero, so a slow first frame no longer shows a negative figure.
+
 ## 26 December 2026, built with Claude Opus 5.6
 - Fix: Safaricom's Pochi la Biashara advert at the end of ordinary receipts no longer marks the payment as Pochi income (SMS only; statements were not affected). `app/js/parse.js`, with a test.
 - "Which period?" shows money in, money out and charges for each choice. Digits roll up or down with the figure.

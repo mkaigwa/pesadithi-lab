@@ -87,7 +87,8 @@
     const txs = [], skipped = [], byCode = {};
     let lastTs = null;
     const tc = (t) => { const m = t.match(/Transaction cost,? ?Kshs? ?([\d,]+\.\d\d)/); return m ? num(m[1]) : 0; };
-    const bl = (t) => { const m = t.match(/M-PESA balance is ?Ksh ?([\d,]+\.\d\d)/i) || t.match(/M-PESA balance is ([\d,]+\.\d\d)/i); return m ? num(m[1]) : null; };
+    // "New M-PESA balance is Ksh..." on most receipts; "New M-PESA account balance is Ksh..." on reversals
+    const bl = (t) => { const m = t.match(/M-PESA (?:account )?balance is ?Ksh ?([\d,]+\.\d\d)/i) || t.match(/M-PESA (?:account )?balance is ([\d,]+\.\d\d)/i); return m ? num(m[1]) : null; };
     msgs.forEach((m, i) => {
       const t = m.text.replace(/\s+/g, ' ').trim();
       const sender = (m.sender || '').toLowerCase();
@@ -123,7 +124,7 @@
         const pochiEnd = /\s+(?:to|into|in) your Pochi(?: la Biashara)?$/i;
         const pochiAfterDate = /\bon \d{1,2}\/\d{1,2}\/\d{2,4}\s*(?:at\s*)?\d{1,2}:\d{2}\s*[AP]M\.?\s*(?:to|into|in) your Pochi\b/i;
         // A receipt that reports a new Pochi balance also went into Pochi (some may say only that)
-        const raw = r[2].replace(pochiEnd, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochiEnd.test(r[2]) || pochiAfterDate.test(t) || /New Pochi(?: la Biashara)? balance/i.test(t) });
+        const raw = r[2].replace(pochiEnd, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochiEnd.test(r[2]) || pochiAfterDate.test(t) || /New Pochi(?: la Biashara)? balance is\b/i.test(t) });
       } else if ((r = t.match(new RegExp(A + ' (sent|paid) to (.+?)(?: for account (.+?))? on \\d', 'i')))) {
         const raw = r[3]; const kind = r[2] === 'paid' ? 'till' : r[4] ? 'paybill' : 'sent';
         txs.push({ ...base, type: kind, dir: 'out', amt: num(r[1]), party: stripPhone(raw), account: r[4] || null, fee: tc(t), person: kind === 'sent' || (kind === 'till' && hasPhone(raw)) });
@@ -134,8 +135,13 @@
       } else if ((r = t.match(new RegExp('transferred to M-Shwari|sent to M-Shwari', 'i'))) && (r = t.match(new RegExp(A)))) {
         txs.push({ ...base, type: 'savings_out', dir: 'none', amt: num(r[1]), party: 'M-Shwari savings' });
       } else if (/reversal|reversed/i.test(t) && code) {
+        // "NEWCODE Confirmed. Reversal of transaction OLDCODE has been successfully reversed on 3/2/26 at 4:10 PM and
+        // Ksh1,000.00 is credited to your M-PESA account. New M-PESA account balance is Ksh..." Money comes back
+        // ("credited to") when a payment of yours is reversed; it is taken back ("debited from") when someone who sent
+        // you money reverses it. The charge on a reversed payment is not given back, and no SMS says it is.
         const a = t.match(new RegExp(A)); const ref = t.match(/Reversal of transaction ([A-Z0-9]{10})/i);
-        txs.push({ ...base, type: 'reversal', dir: 'none', amt: a ? num(a[1]) : 0, party: 'Reversal', ref: ref ? ref[1] : null });
+        const moneyDir = /\bdebited from\b/i.test(t) ? 'out' : /\bcredited to\b/i.test(t) ? 'in' : null;
+        txs.push({ ...base, type: 'reversal', dir: 'none', moneyDir, amt: a ? num(a[1]) : 0, party: 'Reversal', ref: ref && ref[1] !== code ? ref[1] : null });
       } else {
         if (/Ksh ?[\d,]+\.\d\d/.test(t) && /Confirmed|received|sent|paid|withdraw/i.test(t) && !/^Dear Customer|Pay your loan|loan limit|cashback|Did you know|Hongera|Congratulations/i.test(t)) skipped.push(t.slice(0, 160));
         return;
@@ -146,9 +152,15 @@
     // Second pass: fill missing timestamps from paired codes
     txs.forEach((x) => { if (!x.ts && byCode[x.id]) x.ts = byCode[x.id]; });
     txs.forEach((x) => { if (!x.ts) skipped.push('(no date) ' + x._text.slice(0, 150)); delete x._text; });
-    // Reversed payments are not spending: mark the original
-    const reversed = new Set(txs.filter((x) => x.type === 'reversal' && x.ref).map((x) => x.ref));
-    txs.forEach((x) => { if (reversed.has(x.id) && x.type !== 'reversal') x.reversed = true; });
+    // A reversal cancels the transaction whose code it names: money back in cancels a payment out, money taken back
+    // cancels money in. The cancelled payment's charge stays a charge (analyse.js keeps it as a fee).
+    const reversals = txs.filter((x) => x.type === 'reversal' && x.ref);
+    txs.forEach((x) => {
+      // A Fuliza draw shares the payment's code, but the draw really happened: it stays Fuliza
+      if (x.type === 'reversal' || x.type === 'credit_draw') return;
+      const rv = reversals.find((y) => y.ref === x.id);
+      if (rv && (!rv.moneyDir || x.dir === 'none' || x.dir === (rv.moneyDir === 'in' ? 'out' : 'in'))) x.reversed = true;
+    });
     // The same confirmation can arrive twice with different spacing ("PM.New" and "PM. New"). After reading, a repeat
     // of the same M-PESA code, kind and amount is the same payment. Messages without a code are all kept.
     const seen = new Set(); let repeats = 0;
@@ -222,8 +234,10 @@
       const base = { id: r.receipt + '-' + i, receipt: r.receipt, ts, amt, src: 'statement', provider: 'M-PESA', cur: 'KES', fee: 0, bal: r.balance, account: null };
       const party = (s) => stripPhone((s || '').replace(/^.*? - /, '').replace(/\s+Acc\.?.*$/i, ''));
       // A charge row with money in is a charge given back (for example "... Charge Reversal"), not another charge
-      if (/Charge\b|Access Fee/i.test(d) && dir === 'in') { const ref = d.match(/\b(?=[A-Z0-9]*\d)([A-Z0-9]{10})\b/); return txs.push({ ...base, type: 'fee_refund', dir: 'none', ref: ref && ref[1] !== r.receipt ? ref[1] : null, party: 'Charge refund' }); }
-      if (/Charge\b|Access Fee/i.test(d)) { feeByReceipt[r.receipt] = (feeByReceipt[r.receipt] || 0) + amt; txs.push({ ...base, type: 'fee', dir: 'none', party: d.replace(/ Charge.*$/i, ' charge') }); return; }
+      // "Charge" as a word of its own (not "SUPERCHARGE LTD"), and never in a row that is money received from someone
+      const charge = !/^(?:Funds received from|Business Payment from|Received from)\b/i.test(d) && /\bCharge\b|Access Fee/i.test(d);
+      if (charge && dir === 'in') { const ref = d.match(/\b(?=[A-Z0-9]*\d)([A-Z0-9]{10})\b/); return txs.push({ ...base, type: 'fee_refund', dir: 'none', ref: ref && ref[1] !== r.receipt ? ref[1] : null, party: 'Charge refund' }); }
+      if (charge) { feeByReceipt[r.receipt] = (feeByReceipt[r.receipt] || 0) + amt; txs.push({ ...base, type: 'fee', dir: 'none', party: d.replace(/ Charge.*$/i, ' charge') }); return; }
       if (/OverDraft of Credit Party|Fuliza M-?Pesa.*(?:Draw|Overdraft)/i.test(d)) return txs.push({ ...base, type: 'credit_draw', dir: 'none', party: 'Fuliza' });
       if (/OD Loan Repayment|Overdraw|Fuliza.*Repay/i.test(d)) return txs.push({ ...base, type: 'credit_repay', dir: 'none', party: 'Fuliza' });
       if (/M-?Shwari Loan|KCB M-?PESA Loan|Loan Disbursement/i.test(d)) return txs.push({ ...base, type: dir === 'in' ? 'loan_in' : 'loan_repay', dir: 'none', party: /KCB/i.test(d) ? 'KCB M-PESA' : 'M-Shwari', cleared: null });
@@ -253,7 +267,7 @@
     txs.forEach((x, i) => {
       if (x.type !== 'reversal') return;
       const want = x.moneyDir === 'in' ? 'out' : 'in';
-      const named = x.ref && txs.find((y) => y.receipt === x.ref && y.type !== 'fee' && y.type !== 'reversal');
+      const named = x.ref && txs.find((y) => y.receipt === x.ref && y.type !== 'fee' && y.type !== 'reversal' && y.type !== 'credit_draw');
       if (named) { named.reversed = true; return; }
       for (let j = i - 1; j >= 0 && j > i - 40; j--) { const y = txs[j]; if (y.dir === want && Math.abs(y.amt - x.amt) < 0.01 && !y.reversed) { y.reversed = true; break; } }
     });
@@ -272,7 +286,7 @@
     txs.forEach((x) => {
       if (x.type === 'fee' || !feeByReceipt[x.receipt] || x._feeSet) return;
       if (x.reversed && !chargeBack(x)) { x._feeSet = true; feeByReceipt[x.receipt] = 0; return; }
-      x.fee = feeByReceipt[x.receipt]; x._feeSet = true; feeByReceipt[x.receipt] = 0; txs.forEach((f) => { if (f.type === 'fee' && f.receipt === x.receipt) f.attached = true; });
+      x.fee = feeByReceipt[x.receipt]; x._feeSet = true; if (x.reversed) x.feeRefunded = true; feeByReceipt[x.receipt] = 0; txs.forEach((f) => { if (f.type === 'fee' && f.receipt === x.receipt) f.attached = true; });
     });
     return { txs, skipped };
   };

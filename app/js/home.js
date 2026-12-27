@@ -138,7 +138,7 @@
   function countTo(el, target, fmt, dur) {
     if (reduce) { el.textContent = fmt(target); return; }
     const t0 = performance.now(); dur = dur || 1100;
-    const f = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(target * e); if (p < 1) requestAnimationFrame(f); else el.textContent = fmt(target); };
+    const f = (now) => { const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(target * e); if (p < 1) requestAnimationFrame(f); else el.textContent = fmt(target); };
     requestAnimationFrame(f);
   }
   const onIn = new Map();

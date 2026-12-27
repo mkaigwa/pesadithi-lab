@@ -1,0 +1,13 @@
+# Cloudflare Pages response headers for pesa.mark.co.ke (the Pages build output folder is app/, see docs/DEPLOY.md).
+# The page's own Content Security Policy is the <meta> tag in index.html. A browser ignores frame-ancestors in a
+# <meta> policy, so this header policy carries only that directive; both policies apply, and this one restricts
+# nothing else. Nothing here is framed: the claude.ai preview is a separate copy built by tools/artifact/build_hosted.py.
+# Referrer-Policy is the browser default, written down so it can't change underneath mk.js (origin only to other sites).
+# HSTS covers this host only: no includeSubDomains, no preload.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
