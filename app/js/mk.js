@@ -1,5 +1,5 @@
 /* mk.js: light, anonymous counting for mark.co.ke and its tools.
-   Sends page paths, step names and where a visit came from (site only) to GoatCounter (mkaigwa).
+   Sends page paths, step names and the page a visit came from (without anything after a ?) to GoatCounter (mkaigwa).
    Never sends names, amounts, messages, prayers, file names, form input or cookies.
    To move to Plausible later, change send() below; every tool calls window.mkTrack(name, props). */
 (function () {

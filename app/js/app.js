@@ -13,6 +13,8 @@
     get(k) { try { return JSON.parse(localStorage.getItem('pesadithi:' + k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem('pesadithi:salt', SALT); localStorage.setItem('pesadithi:' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
     any() { try { return Object.keys(localStorage).some((k) => k.startsWith('pesadithi:') && k !== 'pesadithi:salt' && k !== 'pesadithi:type'); } catch (e) { return false; } },
+    // Only what "Remember" itself saves: display settings and the survey answer must not tick "Remember" on the next visit
+    remembered() { try { return ['pesadithi:game', 'pesadithi:targets'].some((k) => localStorage.getItem(k) != null); } catch (e) { return false; } },
     clear() { try { Object.keys(localStorage).filter((k) => k.startsWith('pesadithi:')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ } }
   };
   // People's names are never stored: only a scrambled code (FNV-1a hash) for each name you sorted
@@ -186,6 +188,8 @@
   function status(msg, kind) { const s = $('#status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
 
   $('#btnRead').addEventListener('click', readData);
+  // Pasted messages must not come back from the browser's back/forward cache or form restore
+  window.addEventListener('pagehide', () => { ['paste', 'homePaste'].forEach((id) => { const t = document.getElementById(id); if (t) t.value = ''; }); });
   async function readData() {
     if (S.busy) return;
     const pasted = $('#paste').value.trim();
@@ -228,7 +232,7 @@
       if (token !== S.token) return;
       S.demo = false; loaded(r, { sample: !useFile && !!S.sample && pasted === S.sample });
     } catch (e) {
-      console.error(e); window.pdTrack && pdTrack('Read failed', { why: 'other', err: (e && e.name) || 'unknown' }); if (token === S.token) status('Something went wrong while reading. Nothing was sent anywhere. Try again, or use a different source.', 'err');
+      console.error(e); window.pdTrack && pdTrack('Read failed', { why: 'other', err: (e && e.name) || 'unknown' }); if (token === S.token) status('Something went wrong while reading. What you added wasn\'t sent anywhere. Try again, or use a different source.', 'err');
     } finally { S.busy = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Read my data'; }
   }
   /* Screenshots: read the text on this device with Tesseract (loaded only when needed, from this site) */
@@ -270,7 +274,7 @@
     const ts = r.txs.map((t) => t.ts).sort();
     const span = Math.round((dt(ts[ts.length - 1]) - dt(ts[0])) / 864e5) + 1;
     const nTx = r.txs.filter((t) => t.dir === 'in' || t.dir === 'out').length;
-    $('#found').hidden = false; stepTo(3); requestAnimationFrame(() => $('#found').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })); if (!how.quiet) window.pdTrack && pdTrack(how.sample ? 'Sample read' : 'Data loaded', { route: S.src || 'unknown', kind: r.kind || 'sms', months: String(Math.max(1, Math.round(span / 30))) });
+    $('#found').hidden = false; stepTo(3); requestAnimationFrame(() => $('#found').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })); if (!how.quiet) window.pdTrack && pdTrack(how.sample ? 'Sample read' : 'Data loaded', { route: S.src || 'unknown', kind: r.kind || 'sms' });
     $('#foundTitle').textContent = `We found ${pl(nTx, r.provider + ' transaction')}`;
     $('#foundText').textContent = (r.kind === 'statement' ? (r.files > 1 ? `Read from ${r.files} statements` : 'Read from your statement') : `${n0(r.txs.length)} of ${pl(r.messages, 'message')} were transactions or loan updates`) + `, from ${fmtDate(ts[0])} to ${fmtDate(ts[ts.length - 1])} (${pl(span, 'day')}). Everything stayed on this device.${note}${r.repeats ? (r.kind === 'sms' ? ` ${pl(r.repeats, 'SMS', 'SMS')} appeared twice and ${r.repeats === 1 ? 'was' : 'were'} counted once.` : ` ${pl(r.repeats, 'line')} appeared in more than one file and ${r.repeats === 1 ? 'was' : 'were'} counted once.`) : ''}${(r.gaps || []).length ? ` No statement covers ${r.gaps.map((g) => `${fmtDate(g.from)} to ${fmtDate(g.to)}`).join(', or ')}, so that time will look empty.` : ''}`;
     showSkipped(r.skipped);
@@ -996,7 +1000,7 @@
   $('#bCsv').addEventListener('click', () => { const rows = budgetRows(); download('pesadithi-budget.csv', csv([['category', 'monthly_average', 'monthly_target']].concat(rows.map((r) => [r.category, Math.round(r.monthly), S.targets[r.category] != null ? S.targets[r.category] : '']))), 'text/csv'); });
   $('#bLedger').addEventListener('click', () => { const A = S.A; download('pesadithi-transactions.csv', csv([['date_time', 'direction', 'type', 'party', 'category', 'amount', 'fee', 'balance', 'currency']].concat(A.txs.map((t) => [t.ts, t.dir, t.type, t.party || '', t.category || '', t.amt, t.fee || 0, t.bal == null ? '' : t.bal, t.cur]))), 'text/csv'); });
   $('#remember').addEventListener('change', (e) => { if (e.target.checked) { if (S.game) saveGame(); store.set('targets', S.targets); } else store.clear(); setDataUI(!!S.A); });
-  $('#remember').checked = store.any();
+  $('#remember').checked = store.remembered();
 
   /* ---------------- Ask your AI ---------------- */
   $$('.choices').forEach((g) => g.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-pressed', String(S.ai[g.dataset.q] === b.dataset.a)); b.addEventListener('click', () => { g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); S.ai[g.dataset.q] = b.dataset.a; renderAI(); }); }));

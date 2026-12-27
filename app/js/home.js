@@ -286,7 +286,7 @@ TJW3F5YC8L Confirmed. Ksh640.00 paid to KPLC PREPAID for account 37185520496 on 
       requestAnimationFrame(() => requestAnimationFrame(() => out.classList.add('dealt')));
       if (enough) { const f = $('#mineYear'); A.provider = R.provider; live = window.PDYear3D && window.PDYear3D.mount(f, A); if (!live) f.remove(); $('#mineTell').onclick = () => window.PDApp && window.PDApp.tell(R); }
       else { $('#mineAgain').onclick = () => { out.hidden = true; box.focus(); box.select(); }; $('[data-go]', out).onclick = () => setTimeout(() => { const s = $('.source[data-src="pdf"]'); if (s) s.click(); }, 60); }
-      window.pdTrack && pdTrack(sample ? 'Sample read' : 'Data loaded', { route: 'home', kind: 'sms', months: String(Math.max(1, Math.round(span / 30))) });
+      window.pdTrack && pdTrack(sample ? 'Sample read' : 'Data loaded', { route: 'home', kind: 'sms' });
     }
     const go = () => { out.classList.remove('dealt'); read(); };
     $('#homeRead').addEventListener('click', go); $('#homeSample').addEventListener('click', () => { box.value = SAMPLE; go(); });

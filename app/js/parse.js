@@ -117,10 +117,13 @@
         // Moving money between your own Pochi and M-PESA wallets: not income, not spending
         txs.push({ ...base, type: 'own_transfer', dir: 'none', amt: num(r[1]), party: 'Pochi la Biashara' });
       } else if ((r = t.match(new RegExp('received ' + A + ' from (.+?) on \\d', 'i')))) {
-        // Safaricom ends ordinary receipts with this advert. It says nothing about where the money went
-        const AD = /Separate personal and business funds through Pochi[^#]*#?/i;
-        const pochi = /\s+(?:to|into|in) your Pochi(?: la Biashara)?/i;
-        const raw = r[2].replace(pochi, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochi.test(r[2]) || /Pochi/i.test(t.replace(AD, '')) });
+        // Pochi income only when the receipt says the money went into your Pochi: "... to your Pochi la Biashara",
+        // straight after the sender or straight after the date. Any other mention (Safaricom's advert at the end of
+        // ordinary receipts, however it is worded, or a sender called "POCHI TRADERS") says nothing about where it went.
+        const pochiEnd = /\s+(?:to|into|in) your Pochi(?: la Biashara)?$/i;
+        const pochiAfterDate = /\bon \d{1,2}\/\d{1,2}\/\d{2,4}\s*(?:at\s*)?\d{1,2}:\d{2}\s*[AP]M\.?\s*(?:to|into|in) your Pochi\b/i;
+        // A receipt that reports a new Pochi balance also went into Pochi (some may say only that)
+        const raw = r[2].replace(pochiEnd, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochiEnd.test(r[2]) || pochiAfterDate.test(t) || /New Pochi(?: la Biashara)? balance/i.test(t) });
       } else if ((r = t.match(new RegExp(A + ' (sent|paid) to (.+?)(?: for account (.+?))? on \\d', 'i')))) {
         const raw = r[3]; const kind = r[2] === 'paid' ? 'till' : r[4] ? 'paybill' : 'sent';
         txs.push({ ...base, type: kind, dir: 'out', amt: num(r[1]), party: stripPhone(raw), account: r[4] || null, fee: tc(t), person: kind === 'sent' || (kind === 'till' && hasPhone(raw)) });
@@ -146,7 +149,17 @@
     // Reversed payments are not spending: mark the original
     const reversed = new Set(txs.filter((x) => x.type === 'reversal' && x.ref).map((x) => x.ref));
     txs.forEach((x) => { if (reversed.has(x.id) && x.type !== 'reversal') x.reversed = true; });
-    return { txs: txs.filter((x) => x.ts), skipped };
+    // The same confirmation can arrive twice with different spacing ("PM.New" and "PM. New"). After reading, a repeat
+    // of the same M-PESA code, kind and amount is the same payment. Messages without a code are all kept.
+    const seen = new Set(); let repeats = 0;
+    const kept = txs.filter((x) => {
+      if (!x.ts) return false;
+      if (!/^[A-Z0-9]{10}$/.test(x.id)) return true;
+      const k = x.id + '|' + x.type + '|' + x.amt;
+      if (seen.has(k)) { repeats++; return false; }
+      seen.add(k); return true;
+    });
+    return { txs: kept, skipped, repeats };
   };
 
   /* ---------- M-PESA statement (PDF text or CSV) ---------- */
@@ -208,6 +221,8 @@
       const amt = r.paidIn || r.withdrawn; const dir = r.paidIn ? 'in' : 'out';
       const base = { id: r.receipt + '-' + i, receipt: r.receipt, ts, amt, src: 'statement', provider: 'M-PESA', cur: 'KES', fee: 0, bal: r.balance, account: null };
       const party = (s) => stripPhone((s || '').replace(/^.*? - /, '').replace(/\s+Acc\.?.*$/i, ''));
+      // A charge row with money in is a charge given back (for example "... Charge Reversal"), not another charge
+      if (/Charge\b|Access Fee/i.test(d) && dir === 'in') { const ref = d.match(/\b(?=[A-Z0-9]*\d)([A-Z0-9]{10})\b/); return txs.push({ ...base, type: 'fee_refund', dir: 'none', ref: ref && ref[1] !== r.receipt ? ref[1] : null, party: 'Charge refund' }); }
       if (/Charge\b|Access Fee/i.test(d)) { feeByReceipt[r.receipt] = (feeByReceipt[r.receipt] || 0) + amt; txs.push({ ...base, type: 'fee', dir: 'none', party: d.replace(/ Charge.*$/i, ' charge') }); return; }
       if (/OverDraft of Credit Party|Fuliza M-?Pesa.*(?:Draw|Overdraft)/i.test(d)) return txs.push({ ...base, type: 'credit_draw', dir: 'none', party: 'Fuliza' });
       if (/OD Loan Repayment|Overdraw|Fuliza.*Repay/i.test(d)) return txs.push({ ...base, type: 'credit_repay', dir: 'none', party: 'Fuliza' });
@@ -218,10 +233,11 @@
       if (/Reversal/i.test(d)) { const ref = d.match(/\b([A-Z0-9]{10})\b/); return txs.push({ ...base, type: 'reversal', dir: 'none', moneyDir: dir, ref: ref && ref[1] !== r.receipt ? ref[1] : null, party: 'Reversal' }); }
       // Pochi la Biashara is the person's side-business wallet. Customer money into it is side-hustle income;
       // moves between Pochi and personal M-PESA are internal (counted once, when the money first came in).
-      if (/Pochi/i.test(d)) {
-        const fromCustomer = dir === 'in' && /Funds received from|Received from|Business Payment from|Payment from/i.test(d) && !/Pochi la Biashara to M-?PESA|from (?:your )?Pochi/i.test(d);
-        if (fromCustomer) return txs.push({ ...base, type: 'received', dir: 'in', party: party(d.replace(/\s+(?:to|into|in) (?:your )?Pochi(?: la Biashara)?.*$/i, '')), person: hasPhone(d), pochi: true });
-        return txs.push({ ...base, type: 'own_transfer', dir: 'none', party: 'Pochi la Biashara' });
+      // Only those explicit wordings count. Any other row that mentions Pochi (paying someone else's Pochi, a sender
+      // whose name has Pochi in it) falls through to the ordinary rules below.
+      if (/\bPochi(?: la Biashara)? to M-?PESA\b|\bM-?PESA to Pochi\b|\bmoved (?:from|to) (?:your )?Pochi\b/i.test(d)) return txs.push({ ...base, type: 'own_transfer', dir: 'none', party: 'Pochi la Biashara' });
+      if (dir === 'in' && /Funds received from|Received from|Business Payment from|Payment from/i.test(d) && /\s(?:to|into|in) (?:your )?Pochi\b/i.test(d)) {
+        return txs.push({ ...base, type: 'received', dir: 'in', party: party(d.replace(/\s+(?:to|into|in) (?:your )?Pochi(?: la Biashara)?.*$/i, '')), person: hasPhone(d), pochi: true });
       }
       if (/Funds received from|Business Payment from|Received from|Deposit of Funds|Promotion Payment|Reversal/i.test(d) && dir === 'in') return txs.push({ ...base, type: /Reversal/i.test(d) ? 'reversal' : 'received', dir: /Reversal/i.test(d) ? 'none' : 'in', party: /Business Payment from \d+ - (.+?)(?: via| Original|$)/i.test(d) ? d.match(/Business Payment from \d+ - (.+?)(?: via| Original|$)/i)[1] : party(d), person: hasPhone(d) || /Funds received from 2547/i.test(d) });
       if (/Pay Bill/i.test(d)) { const acc = d.match(/Acc\.?\s*(.+)$/i); return txs.push({ ...base, type: 'paybill', dir: 'out', party: party(d), account: acc ? acc[1] : null }); }
@@ -241,8 +257,23 @@
       if (named) { named.reversed = true; return; }
       for (let j = i - 1; j >= 0 && j > i - 40; j--) { const y = txs[j]; if (y.dir === want && Math.abs(y.amt - x.amt) < 0.01 && !y.reversed) { y.reversed = true; break; } }
     });
-    // attach charges to their parent transaction
-    txs.forEach((x) => { if (x.type !== 'fee' && feeByReceipt[x.receipt] && !x._feeSet) { x.fee = feeByReceipt[x.receipt]; x._feeSet = true; feeByReceipt[x.receipt] = 0; txs.forEach((f) => { if (f.type === 'fee' && f.receipt === x.receipt) f.attached = true; }); } });
+    // A charge given back cancels the charge it names (or that shares its receipt), else the most recent charge of the same amount
+    txs.forEach((x, i) => {
+      if (x.type !== 'fee_refund') return;
+      const ok = (f) => f.type === 'fee' && !f.refunded && Math.abs(f.amt - x.amt) < 0.01;
+      let f = txs.find((y) => ok(y) && (y.receipt === x.ref || y.receipt === x.receipt));
+      for (let j = i - 1; !f && j >= 0 && j > i - 40; j--) if (ok(txs[j])) f = txs[j];
+      if (f) { f.refunded = true; feeByReceipt[f.receipt] = Math.max(0, (feeByReceipt[f.receipt] || 0) - x.amt); }
+    });
+    // attach charges to their parent transaction. A reversed payment is left out of the story, but its charge was
+    // still paid, so the charge stays a loose fee unless a reversal naming the payment gave back that charge too.
+    // (either its own row of the charge's amount, or one row of the payment and charge together)
+    const chargeBack = (x) => { const c = feeByReceipt[x.receipt]; return txs.some((y) => y.type === 'reversal' && y.ref === x.receipt && y.moneyDir === 'in' && (Math.abs(y.amt - c) < 0.01 || Math.abs(y.amt - x.amt - c) < 0.01)); };
+    txs.forEach((x) => {
+      if (x.type === 'fee' || !feeByReceipt[x.receipt] || x._feeSet) return;
+      if (x.reversed && !chargeBack(x)) { x._feeSet = true; feeByReceipt[x.receipt] = 0; return; }
+      x.fee = feeByReceipt[x.receipt]; x._feeSet = true; feeByReceipt[x.receipt] = 0; txs.forEach((f) => { if (f.type === 'fee' && f.receipt === x.receipt) f.attached = true; });
+    });
     return { txs, skipped };
   };
 
@@ -299,7 +330,7 @@
     if (/Receipt No/i.test(raw.slice(0, 400)) && /,/.test(raw.slice(0, 400))) { const r = P.mpesaStatementCsv(raw); return { ...r, provider: 'M-PESA', messages: r.txs.length, kind: 'statement' }; }
     const prov = P.detect(msgs);
     const r = prov === 'mpesa' ? P.mpesaSms(msgs) : P.genericSms(msgs, prov === 'mtn' ? 'MTN MoMo' : 'Airtel Money');
-    return { ...r, provider: prov === 'mpesa' ? 'M-PESA' : prov === 'mtn' ? 'MTN MoMo' : 'Airtel Money', messages: msgs.length, repeats, kind: 'sms' };
+    return { ...r, provider: prov === 'mpesa' ? 'M-PESA' : prov === 'mtn' ? 'MTN MoMo' : 'Airtel Money', messages: msgs.length, repeats: repeats + (r.repeats || 0), kind: 'sms' };
   };
 
   let pdfLib = null;
