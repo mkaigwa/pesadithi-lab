@@ -10,7 +10,10 @@
 
   function analyse(all, opts) {
     opts = opts || {};
-    const txs = all.filter((t) => !t.reversed && (!opts.start || t.ts >= opts.start) && (!opts.end || t.ts <= opts.end + 'T23:59:59')).map((t) => ({ ...t })).sort((a, b) => (a.ts < b.ts ? -1 : 1));
+    // A reversed record is left out of the story, but a reversed payment's charge was still paid unless it was given
+    // back, so that charge stays as a fee of its own. (Statements already keep it as its own charge row.)
+    const keep = (t) => !t.reversed ? { ...t } : t.fee > 0 && !t.feeRefunded ? { ...t, type: 'fee', dir: 'none', amt: t.fee, fee: 0, party: 'Charge on a reversed payment', person: false, pochi: false } : null;
+    const txs = all.filter((t) => (!opts.start || t.ts >= opts.start) && (!opts.end || t.ts <= opts.end + 'T23:59:59')).map(keep).filter(Boolean).sort((a, b) => (a.ts < b.ts ? -1 : 1));
     if (!txs.length) return null;
     const cur = (d3.rollups(txs, (v) => v.length, (t) => t.cur).sort((a, b) => b[1] - a[1])[0] || ['KES'])[0];
     const start = day(txs[0].ts), end = day(txs[txs.length - 1].ts);

@@ -763,6 +763,8 @@ html[data-theme="dark"] .theme-btn .sun { display: block; } html[data-theme="dar
 .seen-check { font-size: 14.5px; color: var(--muted); } .seen-check b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink); margin-bottom: 2px; }
 .seen-card .seen-tip { margin-top: auto; } .seen-card .seen-tip b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 2px; }
 .pats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+.beta-note { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 16px 0 0; max-width: 66ch; font-size: 14.5px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.beta-note a { color: var(--brand-dk); font-weight: 600; }
 .pat { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 10px; background: var(--bg); }
 .pat img, .pat-noimg { width: 112px; height: 84px; object-fit: cover; border-radius: 10px; }
 .pat-noimg { display: grid; place-items: center; background: var(--ink); color: var(--bg); font: 600 13px var(--mono); }
