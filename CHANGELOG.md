@@ -9,6 +9,7 @@ The public version is on the site under "What's new". Keep the two in step. Each
 - Cloudflare Web Analytics dropped: its hosts are out of the Content Security Policy, so the beacon Cloudflare injects is blocked even before it is switched off in the dashboard. Page, `DISCLOSURE.md`, `app/llms.txt` and `tools/artifact/build_hosted.py` updated. `DISCLOSURE.md` now lists every step and event counted.
 - `app/_headers` for Cloudflare Pages: nosniff, Referrer-Policy, X-Frame-Options DENY, `frame-ancestors 'none'`, Permissions-Policy, HSTS (one year, this host only).
 - Count-ups clamp at zero, so a slow first frame no longer shows a negative figure.
+- Later the same day: Cloudflare Web Analytics is back on, beside GoatCounter. Its hosts are back in the Content Security Policy, and the page, `DISCLOSURE.md`, `app/llms.txt` and `tools/artifact/build_hosted.py` name both counters again.
 
 ## 26 December 2026, built with Claude Opus 5.6
 - Fix: Safaricom's Pochi la Biashara advert at the end of ordinary receipts no longer marks the payment as Pochi income (SMS only; statements were not affected). `app/js/parse.js`, with a test.
