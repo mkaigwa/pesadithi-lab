@@ -6,7 +6,7 @@ Made by [Mark Kaigwa](https://mark.co.ke) ([@mkaigwa on X](https://x.com/mkaigwa
 
 *Pesadithi* combines Swahili *pesa* (money) and *hadithi* (story).
 
-- **Runs in your browser.** Your file is read on your device and never uploaded. No account, no cookies. Visits and steps are counted anonymously so the tool can improve. Your statement and everything worked out from it stay on the page unless you choose to copy or share them ([what is counted](DISCLOSURE.md)).
+- **Runs in your browser.** Your file is read on your device and never uploaded. No account, no cookies. Visits, steps and where people tap are counted so the tool can improve, and the front page is recorded, with anything typed hidden, only until you choose how to load your data. Your statement and everything worked out from it stay on the page unless you choose to copy or share them ([what is counted](DISCLOSURE.md)).
 - **Works with M-PESA** (statement PDF, SMS from a Mac, Android SMS backups, pasted messages). **MTN MoMo and Airtel Money are in beta.**
 - **Works with the AI you already use.** Generates a short, anonymised summary and a prompt sized for free or paid Claude, ChatGPT or Gemini.
 - **Open source** (Apache 2.0). Read every line; that's the point.

@@ -27,19 +27,19 @@ Pesadithi is a free web tool, made in Kenya by Mark Kaigwa, that reads your M-PE
 Ask for it in the M-PESA app or on *334#. Safaricom emails you a PDF, locked with a code it sends by SMS. Add the PDF here, type the code, and your story is ready in about 5 minutes. You can add several statements at once.
 
 ### Does my data leave my phone or laptop?
-No. The page reads your file inside your browser. There is no server that could receive it and no account. We count visits and anonymous steps, like "story made", to see if the tool works for people; never your amounts, names or messages. Your statement and everything worked out from it stay on this page unless you choose to copy or share them. Without "Remember", closing the tab clears your money data; your display settings and any survey answer stay on this device.
+No. The page reads your file inside your browser. There is no server that could receive it and no account. We count visits and steps, like "story made", to see if the tool works for people; never your amounts, names or messages. Until you choose how to load your data, the front page is also recorded (clicks, scrolls and what is on screen, with anything you type hidden), and then the recording stops. Your statement and everything worked out from it stay on this page unless you choose to copy or share them. Without "Remember", closing the tab clears your money data; your display settings and any survey answer stay on this device.
 
 ### Will Safaricom, my bank or my employer know?
 No. Pesadithi never contacts Safaricom, your bank or your employer. It reads the SMS and statements you already have. It isn't made by or linked to any wallet or bank.
 
 ### Why should I trust a stranger's website?
-You shouldn't have to. Every line is open source on GitHub, the page's security settings stop it connecting anywhere except its own address and two anonymous visit counters, and you can run the offline test above. It's made by Mark Kaigwa, in public.
+You shouldn't have to. Every line is open source on GitHub, the page's security settings stop it connecting anywhere except its own address and three visit counters, and you can run the offline test above. It's made by Mark Kaigwa, in public.
 
 ### Is the PDF password my M-PESA PIN?
 Never. Statements are locked with a one-off code sent by SMS. Nothing here will ever ask for your PIN. If anything does, close it.
 
 ### What if someone picks up my phone afterwards?
-Your money data doesn't stay unless you tick "Remember". Even then only your category labels and targets are kept, with people stored as scrambled codes. Your display settings and any survey answer stay on this device. "Clear my data" wipes them all in two taps.
+Your money data doesn't stay unless you tick "Remember". Even then only your category labels and targets are kept, with people stored as scrambled codes. Your display settings, any survey answer and a random number that shows Mark whether people come back stay on this device. "Clear my data" wipes them all in two taps.
 
 ### I'm a bit embarrassed by my numbers.
 Most people are. Nobody sees them but you, and the story is about timing, not judgement: when money arrives, how fast it goes, what borrowing costs. It never scolds.

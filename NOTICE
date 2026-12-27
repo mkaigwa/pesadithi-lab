@@ -18,4 +18,5 @@ They are named only to show what this software works with.
 Third-party components:
 - d3 (ISC licence)
 - pdf.js (Apache License 2.0)
+- posthog-js 1.467.13 (Apache License 2.0, see app/vendor/POSTHOG-LICENSE)
 - Besley, Hanken Grotesk, JetBrains Mono and Roboto fonts (SIL Open Font Licence)
