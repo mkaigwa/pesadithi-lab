@@ -4,7 +4,8 @@
    - the same fixed step names as GoatCounter (see track.js), checked against the list below;
    - page views, page leaves and click positions for heatmaps (where on the page, not what was clicked or any text);
    - a recording of the front page and the "choose how to load your data" page, with anything typed hidden, that
-     stops for good the moment you choose a route, pick a file, type or paste, open the demo, or a story is drawn;
+     stops for good the moment you choose a route, pick a file, type or paste, open the demo, go to another part of
+     the site, or a story is drawn;
    - a random ID kept in this browser's storage, so returning visits can be counted.
    Never amounts, names, phone numbers, messages, dates from your file, or anything you type. No cookies. See DISCLOSURE.md. */
 (function () {
@@ -54,8 +55,8 @@
   };
   /* Steps that happen on the front page and say nothing about anyone's data; every other step ends the recording */
   const KEEP_RECORDING = ['Demo played', 'Copy', 'Share', 'Download', 'Out'];
-  /* Views that hold no money data until a route is chosen. Anywhere else ends the recording. */
-  const REC_VIEWS = ['home', 'start', 'more', 'new', 'privacy', 'try', 'main'];
+  /* The front page and the page where you choose how to load your data. Going anywhere else ends the recording. */
+  const REC_VIEWS = ['home', 'start', 'try', 'main']; // #try and #main are places on the front page
 
   /* Returns { name, props } holding only what the list above allows, or null for an event that isn't on it. */
   function clean(name, props) {
@@ -72,12 +73,32 @@
   const OWN = ['$pageview', '$pageleave', '$$heatmap', '$snapshot'];
   const DROP = ['$set', '$set_once', '$el_text', '$elements', '$elements_chain', '$initial_person_info'];
   function trim(u) { try { const x = new URL(u); return x.origin + x.pathname + (/^#[a-z-]{1,20}$/.test(x.hash) ? x.hash : ''); } catch (e) { return undefined; } }
+  /* Every property that holds a web address ($current_url, $referrer, $session_entry_url, $session_entry_referrer,
+     $initial_*, $prev_pageview_*, and any PostHog adds later) loses anything after ?, here and one level down */
+  const URLISH = /^https?:\/\//i;
+  const KEEP = ['product', 'token', 'distinct_id', 'title'];
+  const CLICK = /(clid|_cid|fat_id|wbraid|gbraid|epik|_kx|igshid|gad_source|gclsrc|keyword)$/i;
+  function sweep(o, deep) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+    Object.keys(o).forEach((k) => {
+      const v = o[k];
+      if (typeof v === 'string' && URLISH.test(v)) { const t = trim(v); if (t) o[k] = t; else delete o[k]; }
+      else if (typeof v === 'string' && v.charAt(0) === '/' && /[?#]/.test(v)) o[k] = v.split(/[?#]/)[0];
+      else if (!deep && v && typeof v === 'object' && k !== '$snapshot_data' && k !== '$heatmap_data') sweep(v, true);
+    });
+  }
   function beforeSend(ev) {
     if (!ev || (!Object.prototype.hasOwnProperty.call(EVENTS, ev.event) && !OWN.includes(ev.event))) return null;
     const p = ev.properties || {};
     DROP.forEach((k) => delete p[k]);
-    ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer'].forEach((k) => { if (typeof p[k] === 'string' && /^https?:/.test(p[k])) { const t = trim(p[k]); if (t) p[k] = t; else delete p[k]; } });
+    sweep(p);
+    // Only utm_ campaign labels are kept from the address. PostHog also reads ad click IDs from it and search words from
+    // the referrer (ph_keyword); those go, and so does any other loose property that isn't on the list for this event.
+    Object.keys(p).forEach((k) => { if (CLICK.test(k) || (k.charAt(0) !== '$' && !KEEP.includes(k) && !/^utm_[a-z]+$/.test(k) && !(EVENTS[ev.event] && k in EVENTS[ev.event]))) delete p[k]; });
+    // The recording's page record carries the address too
+    if (ev.event === '$snapshot' && Array.isArray(p.$snapshot_data)) p.$snapshot_data.forEach((e) => { if (e && e.type === 4 && e.data && typeof e.data.href === 'string') e.data.href = trim(e.data.href) || ''; });
     if (p.$heatmap_data && typeof p.$heatmap_data === 'object') { const h = {}; Object.keys(p.$heatmap_data).forEach((u) => { const t = trim(u); if (t) h[t] = (h[t] || []).concat(p.$heatmap_data[u]); }); p.$heatmap_data = h; }
+    if (ev.event === '$pageview' && !utmSent) { Object.assign(p, UTM); utmSent = true; }
     delete ev.$set; delete ev.$set_once;
     return ev;
   }
@@ -85,7 +106,7 @@
   const dnt = (() => { try { return navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1' || navigator.globalPrivacyControl === true; } catch (e) { return true; } })();
   const on = !!PH_KEY && location.hostname === PH_SITE && !dnt;
   const lib = (() => { try { return new URL('../vendor/posthog-1.467.13.js', document.currentScript.src).href; } catch (e) { return 'vendor/posthog-1.467.13.js'; } })();
-  let ph = null; let queue = on ? [] : null;
+  let ph = null; let queue = on ? [] : null; const UTM = {}; let utmSent = false;
 
   /* ---------- The front-page recording: starts once, stops once, never restarts in this visit ---------- */
   let stopped = false;
@@ -114,6 +135,16 @@
     [window.localStorage, window.sessionStorage].forEach((st) => { try { Object.keys(st).filter((k) => /^(ph_|__ph)/.test(k)).forEach((k) => st.removeItem(k)); } catch (e) { /* storage blocked */ } });
   };
   if (!on) return;
+
+  /* Anything after ? in the address comes out of the address bar before PostHog starts, because the recording would
+     otherwise copy the full address into every link on the page. Only utm_ campaign labels are kept, and sent once,
+     with the first page view. (mk.js has already read its own ?ref= and utm_source by now.) */
+  if (location.search) {
+    try {
+      new URLSearchParams(location.search).forEach((v, k) => { if (/^utm_(source|medium|campaign|term|content)$/.test(k) && /^[\w.\- ]{1,60}$/.test(v)) UTM[k] = v; });
+      history.replaceState(history.state, '', location.pathname + location.hash);
+    } catch (e) { /* leave it */ }
+  }
 
   // The stop triggers that don't come through phTrack. Capture phase, so they run before the page reacts.
   if (!REC_VIEWS.includes(view())) stopped = true;

@@ -62,8 +62,19 @@ async function context(browser, { key = true, host = SITE, dnt = false } = {}) {
       if (p === '/js/ph.js') body = Buffer.from(body.toString('utf8').replace(/const PH_KEY = '[^']*';/, `const PH_KEY = '${key ? FAKE : ''}';`));
       return route.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' } });
     }
-    if (/(^|\.)posthog\.com$/.test(u.hostname)) { log.ph.push({ url: req.url(), at: Date.now(), ...decode(req) }); return route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":1}' }); }
+    if (/(^|\.)posthog\.com$/.test(u.hostname)) { log.ph.push({ url: req.url(), at: Date.now(), type: req.resourceType(), ...decode(req) }); return route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":1}' }); }
     log.other.push(req.url()); return route.abort();
+  });
+  // Chromium sends navigator.sendBeacon (PostHog's page leave on unload) past page.route, so the beacon is caught here
+  // instead: Blob keeps its parts, and the beacon is never sent. Its body goes to the test at once and, because a
+  // message sent while a page unloads can be lost, into this site's localStorage too, read back by beacons() below.
+  await ctx.exposeBinding('__phBeacon', (src, url, b64) => { if (/(^|\.)posthog\.com$/.test(new URL(url).hostname)) { const buf = Buffer.from(b64, 'base64'); log.ph.push({ url, at: Date.now(), type: 'beacon', ...decode({ postDataBuffer: () => buf }) }); } else log.other.push(url); });
+  await ctx.addInitScript(() => {
+    const B = window.Blob;
+    window.Blob = class extends B { constructor(parts, opts) { super(parts, opts); this.__parts = parts; } };
+    const bytes = (x) => (typeof x === 'string' ? new TextEncoder().encode(x) : x instanceof ArrayBuffer ? new Uint8Array(x) : ArrayBuffer.isView(x) ? new Uint8Array(x.buffer, x.byteOffset, x.byteLength) : x && x.__parts ? join(x.__parts) : new Uint8Array(0));
+    const join = (ps) => { const a = (ps || []).map(bytes); const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; a.forEach((x) => { out.set(x, o); o += x.length; }); return out; };
+    navigator.sendBeacon = function (url, body) { const u = bytes(body); let bin = ''; u.forEach((c) => { bin += String.fromCharCode(c); }); const href = new URL(url, location.href).href; try { const k = '__test_beacons'; localStorage.setItem(k, JSON.stringify((JSON.parse(localStorage.getItem(k) || '[]')).concat([[href, btoa(bin)]]))); } catch (e) {} try { window.__phBeacon(href, btoa(bin)); } catch (e) {} return true; };
   });
   const page = await ctx.newPage();
   const errors = [];
@@ -74,6 +85,11 @@ const snapEvents = (log) => log.ph.flatMap((r) => r.events.filter((e) => e.event
 const rrweb = (log) => snapEvents(log).flatMap((e) => [].concat(e.properties.$snapshot_data || []));
 const custom = (log) => log.ph.flatMap((r) => r.events.filter((e) => e.event && !e.event.startsWith('$')));
 const settle = (page, ms = 1500) => page.waitForTimeout(ms);
+// Beacons stashed in localStorage by the page that sent them (see context()), opened like any other request
+async function beacons(page) {
+  const list = await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('__test_beacons') || '[]'); localStorage.removeItem('__test_beacons'); return v; });
+  return list.filter(([u]) => /(^|\.)posthog\.com$/.test(new URL(u).hostname)).map(([url, b64]) => { const buf = Buffer.from(b64, 'base64'); return { url, at: Date.now(), type: 'beacon (stored)', ...decode({ postDataBuffer: () => buf }) }; });
+}
 
 (async () => {
   const browser = await chromium.launch();
@@ -175,6 +191,37 @@ const settle = (page, ms = 1500) => page.waitForTimeout(ms);
     ok(after.length === 0, `no recording after typing began (${after.length})`);
     const all = log.ph.map((r) => r.raw).join('\n');
     ok(SECRETS.every((s) => !all.includes(s)) && !all.includes('sent to WANJIKU'), 'nothing typed or read appears in any payload');
+    ok(errors.length === 0, 'zero page errors ' + errors.join(' | '));
+    await ctx.close(); }
+
+  // 6. Secrets in the address and the referrer never reach PostHog: not in events, not in the recording, not in the
+  //    page-leave sent by sendBeacon when the page unloads (caught by the same route: Chromium routes beacons too)
+  { const { ctx, page, log, errors } = await context(browser);
+    await page.goto(SITE + '/?utm_source=x&secret=SECRET', { referer: 'https://www.google.com/search?q=REFSECRET' });
+    ok(await page.evaluate(() => document.referrer.includes('REFSECRET') && !location.search), 'opened with SECRET in the address and REFSECRET in the referrer; the address bar has lost its ? part');
+    await page.waitForFunction(() => phTrack.recording(), null, { timeout: 8000 }).catch(() => {});
+    await page.mouse.click(200, 300); await page.mouse.wheel(0, 600); await settle(page, 2500);
+    await page.evaluate(() => { location.hash = '#privacy'; }); await settle(page, 300);
+    ok(!(await page.evaluate(() => phTrack.recording())), 'going to another part of the site (#privacy) stops the recording');
+    await page.mouse.click(150, 420); await settle(page, 200); // a heatmap click still waiting to be sent when the page unloads
+    const t0 = Date.now();
+    await page.reload(); // the page unloads and sends what is still waiting by beacon; it reopens on #privacy
+    await settle(page, 2500);
+    log.ph.push(...(await beacons(page)));
+    console.log('     requests on this visit: ' + JSON.stringify(log.ph.map((r) => [r.type, new URL(r.url).pathname, [...new Set(r.events.map((e) => e.event))].join('+')])));
+    const unload = log.ph.filter((r) => /beacon/.test(r.type));
+    ok(unload.length > 0, `what the page sent by sendBeacon as it unloaded was caught and checked below: ${unload.map((r) => r.events.map((e) => e.event).join('+')).join(', ')}`);
+    const pv = log.ph.flatMap((r) => r.events).find((e) => e.event === '$pageview');
+    ok(pv && pv.properties.utm_source === 'x', 'the utm_source campaign label still arrives with the first page view');
+    ok(!(await page.evaluate(() => phTrack.recording())), 'a page opened on #privacy is not recorded');
+    const all = log.ph.map((r) => r.raw).join('\n');
+    ok(!all.includes('SECRET'), 'SECRET and REFSECRET appear nowhere in any payload, recordings and unload beacons included' + (all.includes('SECRET') ? ' :: ' + all.slice(Math.max(0, all.indexOf('SECRET') - 160), all.indexOf('SECRET') + 20) : ''));
+    const urlProps = []; const walk = (o, at) => { if (!o || typeof o !== 'object') return; for (const k of Object.keys(o)) { const v = o[k]; if (k === '$snapshot_data') continue; if (typeof v === 'string' && /^(https?:\/\/|\/)/.test(v)) urlProps.push([at + k, v]); else if (v && typeof v === 'object') walk(v, at + k + '.'); } };
+    log.ph.forEach((r) => r.events.forEach((e) => walk(e.properties, e.event + ':')));
+    const metas = log.ph.flatMap((r) => r.events.filter((e) => e.event === '$snapshot').flatMap((e) => [].concat(e.properties.$snapshot_data || []).filter((x) => x.type === 4).map((x) => ['$snapshot meta href', x.data.href])));
+    const withQ = urlProps.concat(metas).filter(([, v]) => v.includes('?'));
+    ok(urlProps.length > 5 && metas.length > 0 && withQ.length === 0, `no address-valued property contains ? (${urlProps.length} properties and ${metas.length} recording page records checked) ` + withQ.slice(0, 4).map((x) => x.join('=')).join(' '));
+    console.log('     address properties seen: ' + [...new Set(urlProps.map(([k, v]) => k.split(':')[1] + '=' + v))].slice(0, 14).join(' '));
     ok(errors.length === 0, 'zero page errors ' + errors.join(' | '));
     await ctx.close(); }
 
