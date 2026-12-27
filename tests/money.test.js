@@ -350,3 +350,22 @@ test('a reversed payment costs the same in a statement and in SMS', () => {
   const s = AN.analyse(P.mpesaStatementText(st).txs, {}), m = AN.analyse(P.mpesaSms(sms(...SMS_PAY, SMS_BACK)).txs, {});
   for (const k of ['totalIn', 'totalOut', 'txFees', 'feesTotal']) assert.equal(s[k], m[k], k);
 });
+
+test('SMS: reversing a payment part-paid by Fuliza keeps the Fuliza draw and its access fee', () => {
+  const r = P.mpesaSms(sms(
+    'UAB3QX7K1M Confirmed.You have received Ksh500.00 from JANE DOE 0712345678 on 2/1/26 at 9:00 AM New M-PESA balance is Ksh500.00.',
+    'UAE2KD8F4Q Confirmed. Ksh1,000.00 sent to JOHN DOE 0700000000 on 2/1/26 at 10:00 AM. New M-PESA balance is Ksh0.00. Transaction cost, Ksh13.00.',
+    'UAE2KD8F4Q Confirmed. Fuliza M-PESA amount is Ksh513.00. Access Fee charged Ksh5.13. Total Fuliza M-PESA outstanding amount is Ksh518.13 due on 1/2/26. To check daily charges, Dial *334#',
+    'UAF6NP3V9D confirmed. Reversal of transaction UAE2KD8F4Q has been successfully reversed on 3/1/26 at 9:00 AM and Ksh1,000.00 is credited to your M-PESA account. New M-PESA account balance is Ksh1,000.00.'
+  ));
+  assert.ok(r.txs.find((t) => t.type === 'sent').reversed, 'the payment is cancelled');
+  const draw = r.txs.find((t) => t.type === 'credit_draw');
+  assert.ok(draw && !draw.reversed, 'the Fuliza draw stays');
+  const a = AN.analyse(r.txs, {});
+  assert.equal(a.totalOut, 0);
+  assert.equal(a.txFees, 13, 'the payment charge is kept');
+  assert.equal(a.draws.length, 1);
+  assert.equal(a.creditDrawn, 513);
+  assert.equal(a.accessFees, 5.13, 'the access fee stays Fuliza');
+  assert.equal(a.creditDays > 0, true);
+});

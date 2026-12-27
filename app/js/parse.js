@@ -156,7 +156,8 @@
     // cancels money in. The cancelled payment's charge stays a charge (analyse.js keeps it as a fee).
     const reversals = txs.filter((x) => x.type === 'reversal' && x.ref);
     txs.forEach((x) => {
-      if (x.type === 'reversal') return;
+      // A Fuliza draw shares the payment's code, but the draw really happened: it stays Fuliza
+      if (x.type === 'reversal' || x.type === 'credit_draw') return;
       const rv = reversals.find((y) => y.ref === x.id);
       if (rv && (!rv.moneyDir || x.dir === 'none' || x.dir === (rv.moneyDir === 'in' ? 'out' : 'in'))) x.reversed = true;
     });
@@ -266,7 +267,7 @@
     txs.forEach((x, i) => {
       if (x.type !== 'reversal') return;
       const want = x.moneyDir === 'in' ? 'out' : 'in';
-      const named = x.ref && txs.find((y) => y.receipt === x.ref && y.type !== 'fee' && y.type !== 'reversal');
+      const named = x.ref && txs.find((y) => y.receipt === x.ref && y.type !== 'fee' && y.type !== 'reversal' && y.type !== 'credit_draw');
       if (named) { named.reversed = true; return; }
       for (let j = i - 1; j >= 0 && j > i - 40; j--) { const y = txs[j]; if (y.dir === want && Math.abs(y.amt - x.amt) < 0.01 && !y.reversed) { y.reversed = true; break; } }
     });
