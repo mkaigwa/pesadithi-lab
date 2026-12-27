@@ -13,6 +13,8 @@
     get(k) { try { return JSON.parse(localStorage.getItem('pesadithi:' + k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem('pesadithi:salt', SALT); localStorage.setItem('pesadithi:' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
     any() { try { return Object.keys(localStorage).some((k) => k.startsWith('pesadithi:') && k !== 'pesadithi:salt' && k !== 'pesadithi:type'); } catch (e) { return false; } },
+    // Only what "Remember" itself saves: display settings and the survey answer must not tick "Remember" on the next visit
+    remembered() { try { return ['pesadithi:game', 'pesadithi:targets'].some((k) => localStorage.getItem(k) != null); } catch (e) { return false; } },
     clear() { try { Object.keys(localStorage).filter((k) => k.startsWith('pesadithi:')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ } }
   };
   // People's names are never stored: only a scrambled code (FNV-1a hash) for each name you sorted
@@ -228,7 +230,7 @@
       if (token !== S.token) return;
       S.demo = false; loaded(r, { sample: !useFile && !!S.sample && pasted === S.sample });
     } catch (e) {
-      console.error(e); window.pdTrack && pdTrack('Read failed', { why: 'other', err: (e && e.name) || 'unknown' }); if (token === S.token) status('Something went wrong while reading. Nothing was sent anywhere. Try again, or use a different source.', 'err');
+      console.error(e); window.pdTrack && pdTrack('Read failed', { why: 'other', err: (e && e.name) || 'unknown' }); if (token === S.token) status('Something went wrong while reading. Your file wasn\'t sent anywhere. Try again, or use a different source.', 'err');
     } finally { S.busy = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Read my data'; }
   }
   /* Screenshots: read the text on this device with Tesseract (loaded only when needed, from this site) */
@@ -996,7 +998,7 @@
   $('#bCsv').addEventListener('click', () => { const rows = budgetRows(); download('pesadithi-budget.csv', csv([['category', 'monthly_average', 'monthly_target']].concat(rows.map((r) => [r.category, Math.round(r.monthly), S.targets[r.category] != null ? S.targets[r.category] : '']))), 'text/csv'); });
   $('#bLedger').addEventListener('click', () => { const A = S.A; download('pesadithi-transactions.csv', csv([['date_time', 'direction', 'type', 'party', 'category', 'amount', 'fee', 'balance', 'currency']].concat(A.txs.map((t) => [t.ts, t.dir, t.type, t.party || '', t.category || '', t.amt, t.fee || 0, t.bal == null ? '' : t.bal, t.cur]))), 'text/csv'); });
   $('#remember').addEventListener('change', (e) => { if (e.target.checked) { if (S.game) saveGame(); store.set('targets', S.targets); } else store.clear(); setDataUI(!!S.A); });
-  $('#remember').checked = store.any();
+  $('#remember').checked = store.remembered();
 
   /* ---------------- Ask your AI ---------------- */
   $$('.choices').forEach((g) => g.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-pressed', String(S.ai[g.dataset.q] === b.dataset.a)); b.addEventListener('click', () => { g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); S.ai[g.dataset.q] = b.dataset.a; renderAI(); }); }));

@@ -161,3 +161,69 @@ test('SMS: the Pochi advert at the end of an ordinary receipt does not make it a
   const r = P.mpesaSms(sms('TK6CYTADLH Confirmed.You have received Ksh148,250.00 from Equity Bulk Account 300600 on 26/11/25 at 4:40 PM New M-PESA balance is Ksh148,250.00. Separate personal and business funds through Pochi la Biashara on *334#.'));
   assert.equal(r.txs[0].pochi, false);
 });
+
+// Pochi la Biashara. The SMS wording below follows real receipts. The statement wording for Pochi rows (other than
+// "Funds received from ... to Pochi la Biashara" and the two transfer rows above) is unverified against a real
+// statement: these cases check that a stray mention of Pochi is not enough, not that we know every real layout.
+test('SMS: a reworded Pochi advert or a sender called Pochi is not Pochi income', () => {
+  const r = P.mpesaSms(sms(
+    'TK6CYTADLA Confirmed.You have received Ksh2,000.00 from JOHN KAMAU 0712345678 on 26/11/25 at 4:40 PM New M-PESA balance is Ksh2,000.00. Get business payments into your Pochi la Biashara. Dial *334#.',
+    'TK6CYTADLB Confirmed.You have received Ksh3,000.00 from POCHI TRADERS LTD on 27/11/25 at 9:10 AM New M-PESA balance is Ksh5,000.00.'
+  ));
+  assert.equal(r.txs.length, 2);
+  assert.equal(r.txs[0].pochi, false, 'advert');
+  assert.equal(r.txs[1].pochi, false, 'sender name');
+  assert.equal(r.txs[1].party, 'POCHI TRADERS LTD');
+});
+
+test('SMS: money received to your Pochi la Biashara is Pochi income', () => {
+  const r = P.mpesaSms(sms(
+    'TK6CYTADLC Confirmed. You have received Ksh500.00 from AMINA WANJIRU 0711111111 to your Pochi la Biashara on 3/12/25 at 10:00 AM. New Pochi la Biashara balance is Ksh500.00.',
+    'TK6CYTADLD Confirmed. You have received Ksh700.00 from AMINA WANJIRU 0711111111 on 4/12/25 at 10:00 AM to your Pochi la Biashara. New Pochi la Biashara balance is Ksh1,200.00.'
+  ));
+  assert.equal(r.txs[0].pochi, true);
+  assert.equal(r.txs[0].party, 'AMINA WANJIRU');
+  assert.equal(r.txs[1].pochi, true);
+});
+
+test('statement: paying someone else\'s Pochi is spending, and a sender called Pochi is ordinary money in', () => {
+  const st = [
+    'TAA0000001 2026-01-02 09:00:00 Funds received from 254712345678 - POCHI TRADERS LTD COMPLETED 5,000.00 5,000.00',
+    'TAA0000002 2026-01-03 09:00:00 Customer Transfer to 254722222222 - JANE WAMBUI Pochi la Biashara COMPLETED -500.00 4,500.00',
+  ].join('\n');
+  const r = P.mpesaStatementText(st);
+  assert.ok(!r.txs.some((t) => t.type === 'own_transfer'), 'neither row is an internal move');
+  assert.ok(!r.txs[0].pochi, 'a sender name is not Pochi income');
+  const a = AN.analyse(r.txs, {});
+  assert.equal(a.totalIn, 5000);
+  assert.equal(a.totalOut, 500, 'paying a vendor\'s Pochi stays in spending');
+  assert.notEqual(a.ins[0].category, 'Side hustle (Pochi)');
+});
+
+test('SMS: the same confirmation with different spacing counts once', () => {
+  const a = 'TIQ5AAAA7S Confirmed. Ksh2,350.00 paid to NAIVAS WESTLANDS. on 26/9/26 at 6:41 PM.New M-PESA balance is Ksh46,830.00. Transaction cost, Ksh0.00.';
+  const b = 'TIQ5AAAA7S Confirmed. Ksh2,350.00 paid to NAIVAS WESTLANDS. on 26/9/26 at 6:41 PM. New M-PESA balance is Ksh46,830.00. Transaction cost, Ksh0.00.';
+  const r = P.fromMessages(a + '\n\n' + b, 'pasted');
+  assert.equal(r.txs.length, 1);
+  assert.equal(r.repeats, 1);
+  // A Fuliza draw that shares the payment's code is a different kind of record and is kept
+  const f = 'TIQ5AAAA7S Confirmed. Fuliza M-PESA amount is Ksh350.00. Access Fee charged Ksh3.50. Total Fuliza M-PESA outstanding amount is Ksh353.50 due on 26/10/26. To check daily charges, Dial *334#';
+  assert.equal(P.fromMessages(a + '\n\n' + f, 'pasted').txs.length, 2);
+});
+
+test('statement: a reversed payment still costs its charge, unless the charge comes back too', () => {
+  const base = [
+    'TAA0000001 2026-01-02 09:00:00 Funds received from 254712345678 - JANE DOE COMPLETED 5,000.00 5,000.00',
+    'TAA0000002 2026-01-02 10:00:00 Customer Transfer to 254700000000 - JOHN DOE COMPLETED -1,000.00 4,000.00',
+    'TAA0000002 2026-01-02 10:00:00 Customer Transfer of Funds Charge COMPLETED -13.00 3,987.00',
+    'TAA0000003 2026-01-03 09:00:00 Reversal of TAA0000002 COMPLETED 1,000.00 4,987.00',
+  ];
+  let a = AN.analyse(P.mpesaStatementText(base.join('\n')).txs, {});
+  assert.equal(a.totalOut, 0, 'the payment is cancelled');
+  assert.equal(a.txFees, 13, 'its charge was still paid');
+  a = AN.analyse(P.mpesaStatementText(base.concat('TAA0000004 2026-01-03 09:05:00 Reversal of TAA0000002 COMPLETED 13.00 5,000.00').join('\n')).txs, {});
+  assert.equal(a.txFees, 0, 'the charge was given back');
+  const together = base.slice(0, 3).concat('TAA0000003 2026-01-03 09:00:00 Reversal of TAA0000002 COMPLETED 1,013.00 5,000.00');
+  a = AN.analyse(P.mpesaStatementText(together.join('\n')).txs, {});
+  assert.equal(a.txFees, 0, 'payment and charge given back in one row');
+});
