@@ -1,8 +1,14 @@
-/* Pesadithi Lab: anonymous step counting through mk.js (GoatCounter, mkaigwa). Sends only event names and simple labels,
-   never amounts from your statement, names or messages. */
+/* Pesadithi Lab: anonymous step counting. Every step goes to GoatCounter through mk.js (mkaigwa) and to PostHog through
+   ph.js, which is off until its key is set and sends only events and labels on its own list. Both get only event names
+   and simple labels, never amounts from your statement, names or messages. */
 (function () {
+  var ph = function (name, props) { try { if (typeof window.phTrack === 'function') window.phTrack(name, props); } catch (e) { /* never break the page */ } };
+  var mk = window.mkTrack;
+  // mk.js counts copies, shares, downloads and links out by itself; pass those to PostHog too
+  if (typeof mk === 'function') { window.mkTrack = function (name, props) { mk(name, props); ph(name, props); }; window.mkTrack.log = mk.log; }
   window.pdTrack = function (name, props) {
-    try { if (typeof window.mkTrack === 'function') window.mkTrack(name, props); else if (typeof window.plausible === 'function') window.plausible(name, props ? { props } : undefined); } catch (e) { /* never break the page */ }
+    try { if (typeof mk === 'function') mk(name, props); else if (typeof window.plausible === 'function') window.plausible(name, props ? { props } : undefined); } catch (e) { /* never break the page */ }
+    ph(name, props);
   };
 })();
 

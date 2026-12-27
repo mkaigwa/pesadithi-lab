@@ -126,7 +126,7 @@
   }
   $$('.source').forEach((b) => b.addEventListener('click', () => {
     $$('.source').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
-    S.src = b.dataset.src; S.token++; resetLoader(); stepTo(2);
+    S.src = b.dataset.src; S.token++; resetLoader(); stepTo(2); window.pdTrack && pdTrack('Route chosen', { route: S.src });
     $('#srcHelp').innerHTML = HELP[S.src]; $('#srcHelp').hidden = false; $('#loader').hidden = false;
     $('#pwField').hidden = S.src !== 'pdf';
     $('#pasteField').hidden = S.src === 'pdf' || S.src === 'shots';
@@ -185,7 +185,7 @@
     const name = S.src === 'momo' ? 'demo/demo-mtn-momo-uganda.txt' : 'demo/demo-mpesa-sms.txt';
     try { const t = await (await fetch(name)).text(); $('#paste').value = S.src === 'momo' ? t : t.split('\n\n').slice(0, 220).join('\n\n'); S.sample = $('#paste').value.trim(); S.lastInput = 'paste'; status('Sample pasted. It is invented data. Press "Read my data".', 'ok'); } catch (e) { status('Could not load the sample.', 'err'); }
   });
-  function status(msg, kind) { const s = $('#status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
+  function status(msg, kind) { const s = $('#status'); s.textContent = msg; s.className = 'ph-no-capture status' + (kind ? ' ' + kind : ''); }
 
   $('#btnRead').addEventListener('click', readData);
   // Pasted messages must not come back from the browser's back/forward cache or form restore
@@ -349,7 +349,7 @@
     // Two taps instead of confirm(): confirm dialogs are blocked inside some embedded viewers
     if (Date.now() - clearArm > 5000) { clearArm = Date.now(); e.target.textContent = 'Tap again to clear everything'; setTimeout(() => { if (clearArm && Date.now() - clearArm >= 5000) { clearArm = 0; e.target.textContent = 'Clear my data'; } }, 5100); return; }
     clearArm = 0; e.target.textContent = 'Clear my data';
-    S.raw = null; S.A = null; S.demo = false; S.targets = {}; S.game = null; store.clear(); $('#remember').checked = false;
+    S.raw = null; S.A = null; S.demo = false; S.targets = {}; S.game = null; store.clear(); if (window.phTrack) phTrack.forget(); $('#remember').checked = false;
     resetLoader(); $('#paste').value = ''; $('#pw').value = ''; $$('.source').forEach((x) => x.setAttribute('aria-pressed', 'false')); $('#srcHelp').hidden = true; $('#loader').hidden = true; $('#story').innerHTML = ''; $('#skippedBox').hidden = true;
     setDataUI(false); go('home');
   });
@@ -553,6 +553,7 @@
     return out.slice(0, 3);
   }
   function renderStory() {
+    if (window.phTrack) phTrack.stopRecording(); // the front-page recording never sees a story
     const A = S.A; if (!A) return; const el = $('#story');
     const spendCats = A.categories.filter((c) => !c.own); const topCat = spendCats[0];
     const ownShare = A.totalOut ? A.ownOut / A.totalOut : 0; const their = S.demo ? 'her' : 'your';
@@ -632,6 +633,8 @@
     $$('#calToggle button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.m === S.calMode)); b.addEventListener('click', () => { S.calMode = b.dataset.m; $$('#calToggle button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); const el = $('[data-c="cal"]'); el.previousElementSibling && el.previousElementSibling.classList.contains('scrollhint') && el.previousElementSibling.remove(); if (el.nextElementSibling && el.nextElementSibling.classList.contains('datatable')) el.nextElementSibling.remove(); calendarChart(el, S.A); }); });
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) $$('#chapterNav a').forEach((a) => { const on = a.dataset.ch === e.target.id; a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }); }), { rootMargin: '-30% 0px -60% 0px' });
     $$('.chapter').forEach((c) => io.observe(c));
+    // Counted once per visit for your own story and once for the demo, when the last chapter comes into view
+    { const last = $('#story [id="try"]'), k = S.demo ? 'demo' : 'own'; S.finished = S.finished || {}; if (last && !S.finished[k]) { const fo = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting) || S.finished[k]) return; S.finished[k] = true; fo.disconnect(); window.pdTrack && pdTrack('Story finished', { demo: String(k === 'demo') }); }); fo.observe(last); } }
     $$('#chapterNav a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); if (a.classList.contains('extra')) { openFull(a.dataset.ch); return; } document.getElementById(a.dataset.ch).scrollIntoView({ behavior: 'smooth' }); }));
   }
   function drawCharts() {
@@ -1001,7 +1004,7 @@
   const csv = (rows) => rows.map((r) => r.map((v) => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\n');
   $('#bCsv').addEventListener('click', () => { const rows = budgetRows(); download('pesadithi-budget.csv', csv([['category', 'monthly_average', 'monthly_target']].concat(rows.map((r) => [r.category, Math.round(r.monthly), S.targets[r.category] != null ? S.targets[r.category] : '']))), 'text/csv'); });
   $('#bLedger').addEventListener('click', () => { const A = S.A; download('pesadithi-transactions.csv', csv([['date_time', 'direction', 'type', 'party', 'category', 'amount', 'fee', 'balance', 'currency']].concat(A.txs.map((t) => [t.ts, t.dir, t.type, t.party || '', t.category || '', t.amt, t.fee || 0, t.bal == null ? '' : t.bal, t.cur]))), 'text/csv'); });
-  $('#remember').addEventListener('change', (e) => { if (e.target.checked) { if (S.game) saveGame(); store.set('targets', S.targets); } else store.clear(); setDataUI(!!S.A); });
+  $('#remember').addEventListener('change', (e) => { if (e.target.checked) { window.pdTrack && pdTrack('Remember ticked'); if (S.game) saveGame(); store.set('targets', S.targets); } else store.clear(); setDataUI(!!S.A); });
   $('#remember').checked = store.remembered();
 
   /* ---------------- Ask your AI ---------------- */
@@ -1091,7 +1094,7 @@ ${json}${a.share === 'sms' ? '\n\nMY MONEY MESSAGES:\n[Paste them here]' : ''}`;
     $('#aiSize').textContent = `About ${n0(Math.round(prompt.split(/\s+/).length / 10) * 10)} words, small enough for a free plan${a.share === 'pdf' ? ' plus your PDF' : a.share === 'sms' ? ' plus your messages' : ''}`;
     $('#copyState').textContent = '';
   }
-  $('#copyPrompt').addEventListener('click', async () => { const t = $('#aiOut').textContent; try { await navigator.clipboard.writeText(t); $('#copyState').textContent = 'Copied. Paste it into your assistant.'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#aiOut')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copyState').textContent = 'Selected. Press Ctrl+C or Cmd+C to copy.'; } });
+  $('#copyPrompt').addEventListener('click', async () => { const t = $('#aiOut').textContent; try { await navigator.clipboard.writeText(t); $('#copyState').textContent = 'Copied. Paste it into your assistant.'; window.pdTrack && pdTrack('AI prompt copied'); } catch (e) { const r = document.createRange(); r.selectNodeContents($('#aiOut')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copyState').textContent = 'Selected. Press Ctrl+C or Cmd+C to copy.'; } });
 
   /* ---------------- The patterns in one person's data, shared by the story and the Wrapped ---------------- */
   function patternsOf(A) {
