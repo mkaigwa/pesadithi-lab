@@ -26,17 +26,17 @@ swap(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '''<link rel="preconne
 # build here, legacy build vendored), so their hashes can't be worked out from this repo. pdf.js is loaded with import(),
 # which takes no integrity attribute in any case.
 swap('<script src="vendor/d3.min.js" defer></script>', '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" defer></script>', count=1)
-# Privacy wording that is true of the main site but not of this preview. mk.js counts nothing off mark.co.ke, so this
-# preview runs no counter.
-swap('Apart from one anonymous visit counter (GoatCounter), the page loads only its own files: fonts, a chart library, a PDF reader and, for screenshots, a text reader.',
-     'This preview loads two open-source libraries (d3 for charts, pdf.js for statements) from cdnjs and its fonts from Google Fonts; those requests carry none of your money data. The screenshot text reader comes with the page, and the visit counter is off. The main site, pesa.mark.co.ke, serves these files itself.', count=1)
+# Privacy wording that is true of the main site but not of this preview. mk.js counts nothing off mark.co.ke and
+# Cloudflare's counter is added by the main site's host, so this preview runs neither counter.
+swap('Apart from two anonymous visit counters (GoatCounter and Cloudflare Web Analytics), the page loads only its own files: fonts, a chart library, a PDF reader and, for screenshots, a text reader.',
+     'This preview loads two open-source libraries (d3 for charts, pdf.js for statements) from cdnjs and its fonts from Google Fonts; those requests carry none of your money data. The screenshot text reader comes with the page, and the visit counters are off. The main site, pesa.mark.co.ke, serves these files itself.', count=1)
 swap('Visits are counted anonymously; your statement and everything worked out from it', 'Your statement and everything worked out from it', count=1)
 swap('We count visits and anonymous steps, like "story made", to see if the tool works for people; never your amounts, names or messages.',
      'The main site counts visits and anonymous steps, like "story made", never your amounts, names or messages; this preview counts nothing.', count=1)
 swap('We count visits and anonymous steps, like \\"story made\\", to see if the tool works for people; never your amounts, names or messages.',
      'The main site counts visits and anonymous steps, like \\"story made\\", never your amounts, names or messages; this preview counts nothing.', count=1)
-swap("the page's security settings stop it connecting anywhere except its own address and one anonymous visit counter,",
-     "the main site's security settings stop it connecting anywhere except its own address and one anonymous visit counter,", count=2)
+swap("the page's security settings stop it connecting anywhere except its own address and two anonymous visit counters,",
+     "the main site's security settings stop it connecting anywhere except its own address and two anonymous visit counters,", count=2)
 open(os.path.join(OUT, 'index.html'), 'w').write(s)
 css = open(os.path.join(SRC, 'pesadithi.css')).read()
 open(os.path.join(OUT, 'pesadithi.css'), 'w').write('\n'.join(l for l in css.split('\n') if not l.startswith('@font-face')))

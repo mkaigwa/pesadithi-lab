@@ -33,7 +33,7 @@ No. The page reads your file inside your browser. There is no server that could 
 No. Pesadithi never contacts Safaricom, your bank or your employer. It reads the SMS and statements you already have. It isn't made by or linked to any wallet or bank.
 
 ### Why should I trust a stranger's website?
-You shouldn't have to. Every line is open source on GitHub, the page's security settings stop it connecting anywhere except its own address and one anonymous visit counter, and you can run the offline test above. It's made by Mark Kaigwa, in public.
+You shouldn't have to. Every line is open source on GitHub, the page's security settings stop it connecting anywhere except its own address and two anonymous visit counters, and you can run the offline test above. It's made by Mark Kaigwa, in public.
 
 ### Is the PDF password my M-PESA PIN?
 Never. Statements are locked with a one-off code sent by SMS. Nothing here will ever ask for your PIN. If anything does, close it.
