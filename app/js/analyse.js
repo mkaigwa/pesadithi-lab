@@ -136,7 +136,7 @@
 
     /* fees */
     // A charge row already copied onto its parent payment (attached) is counted through the parent's fee
-    const looseFee = (t) => t.type === 'fee' && !t.attached && !/access fee/i.test(t.party || '');
+    const looseFee = (t) => t.type === 'fee' && !t.attached && !t.refunded && !/access fee/i.test(t.party || '');
     const txFees = sum(txs.filter((t) => SPEND.has(t.type) || t.type === 'received'), (t) => t.fee || 0) + sum(txs.filter(looseFee));
     const feesTotal = txFees + creditFees + loanCost;
     const feeMonths = months.map((m) => ({ month: m.month,

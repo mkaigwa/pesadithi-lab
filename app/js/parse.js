@@ -122,7 +122,8 @@
         // ordinary receipts, however it is worded, or a sender called "POCHI TRADERS") says nothing about where it went.
         const pochiEnd = /\s+(?:to|into|in) your Pochi(?: la Biashara)?$/i;
         const pochiAfterDate = /\bon \d{1,2}\/\d{1,2}\/\d{2,4}\s*(?:at\s*)?\d{1,2}:\d{2}\s*[AP]M\.?\s*(?:to|into|in) your Pochi\b/i;
-        const raw = r[2].replace(pochiEnd, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochiEnd.test(r[2]) || pochiAfterDate.test(t) });
+        // A receipt that reports a new Pochi balance also went into Pochi (some may say only that)
+        const raw = r[2].replace(pochiEnd, ''); txs.push({ ...base, type: 'received', dir: 'in', amt: num(r[1]), party: stripPhone(raw), person: hasPhone(raw), pochi: pochiEnd.test(r[2]) || pochiAfterDate.test(t) || /New Pochi(?: la Biashara)? balance/i.test(t) });
       } else if ((r = t.match(new RegExp(A + ' (sent|paid) to (.+?)(?: for account (.+?))? on \\d', 'i')))) {
         const raw = r[3]; const kind = r[2] === 'paid' ? 'till' : r[4] ? 'paybill' : 'sent';
         txs.push({ ...base, type: kind, dir: 'out', amt: num(r[1]), party: stripPhone(raw), account: r[4] || null, fee: tc(t), person: kind === 'sent' || (kind === 'till' && hasPhone(raw)) });
@@ -220,6 +221,8 @@
       const amt = r.paidIn || r.withdrawn; const dir = r.paidIn ? 'in' : 'out';
       const base = { id: r.receipt + '-' + i, receipt: r.receipt, ts, amt, src: 'statement', provider: 'M-PESA', cur: 'KES', fee: 0, bal: r.balance, account: null };
       const party = (s) => stripPhone((s || '').replace(/^.*? - /, '').replace(/\s+Acc\.?.*$/i, ''));
+      // A charge row with money in is a charge given back (for example "... Charge Reversal"), not another charge
+      if (/Charge\b|Access Fee/i.test(d) && dir === 'in') { const ref = d.match(/\b(?=[A-Z0-9]*\d)([A-Z0-9]{10})\b/); return txs.push({ ...base, type: 'fee_refund', dir: 'none', ref: ref && ref[1] !== r.receipt ? ref[1] : null, party: 'Charge refund' }); }
       if (/Charge\b|Access Fee/i.test(d)) { feeByReceipt[r.receipt] = (feeByReceipt[r.receipt] || 0) + amt; txs.push({ ...base, type: 'fee', dir: 'none', party: d.replace(/ Charge.*$/i, ' charge') }); return; }
       if (/OverDraft of Credit Party|Fuliza M-?Pesa.*(?:Draw|Overdraft)/i.test(d)) return txs.push({ ...base, type: 'credit_draw', dir: 'none', party: 'Fuliza' });
       if (/OD Loan Repayment|Overdraw|Fuliza.*Repay/i.test(d)) return txs.push({ ...base, type: 'credit_repay', dir: 'none', party: 'Fuliza' });
@@ -253,6 +256,14 @@
       const named = x.ref && txs.find((y) => y.receipt === x.ref && y.type !== 'fee' && y.type !== 'reversal');
       if (named) { named.reversed = true; return; }
       for (let j = i - 1; j >= 0 && j > i - 40; j--) { const y = txs[j]; if (y.dir === want && Math.abs(y.amt - x.amt) < 0.01 && !y.reversed) { y.reversed = true; break; } }
+    });
+    // A charge given back cancels the charge it names (or that shares its receipt), else the most recent charge of the same amount
+    txs.forEach((x, i) => {
+      if (x.type !== 'fee_refund') return;
+      const ok = (f) => f.type === 'fee' && !f.refunded && Math.abs(f.amt - x.amt) < 0.01;
+      let f = txs.find((y) => ok(y) && (y.receipt === x.ref || y.receipt === x.receipt));
+      for (let j = i - 1; !f && j >= 0 && j > i - 40; j--) if (ok(txs[j])) f = txs[j];
+      if (f) { f.refunded = true; feeByReceipt[f.receipt] = Math.max(0, (feeByReceipt[f.receipt] || 0) - x.amt); }
     });
     // attach charges to their parent transaction. A reversed payment is left out of the story, but its charge was
     // still paid, so the charge stays a loose fee unless a reversal naming the payment gave back that charge too.

@@ -184,6 +184,8 @@ test('SMS: money received to your Pochi la Biashara is Pochi income', () => {
   assert.equal(r.txs[0].pochi, true);
   assert.equal(r.txs[0].party, 'AMINA WANJIRU');
   assert.equal(r.txs[1].pochi, true);
+  const nb = P.mpesaSms(sms('TK6CYTADLE Confirmed. You have received Ksh900.00 from AMINA WANJIRU 0711111111 on 5/12/25 at 10:00 AM. New Pochi la Biashara balance is Ksh2,100.00.'));
+  assert.equal(nb.txs[0].pochi, true, 'a new Pochi balance means it went into Pochi');
 });
 
 test('statement: paying someone else\'s Pochi is spending, and a sender called Pochi is ordinary money in', () => {
@@ -226,4 +228,22 @@ test('statement: a reversed payment still costs its charge, unless the charge co
   const together = base.slice(0, 3).concat('TAA0000003 2026-01-03 09:00:00 Reversal of TAA0000002 COMPLETED 1,013.00 5,000.00');
   a = AN.analyse(P.mpesaStatementText(together.join('\n')).txs, {});
   assert.equal(a.txFees, 0, 'payment and charge given back in one row');
+});
+
+test('statement: a charge given back cancels the charge, not counted as another one', () => {
+  const st = [
+    'TAA0000001 2026-01-02 09:00:00 Funds received from 254712345678 - JANE DOE COMPLETED 5,000.00 5,000.00',
+    'TAA0000002 2026-01-02 10:00:00 Customer Transfer to 254700000000 - JOHN DOE COMPLETED -1,000.00 4,000.00',
+    'TAA0000002 2026-01-02 10:00:00 Customer Transfer of Funds Charge COMPLETED -13.00 3,987.00',
+    'TAA0000003 2026-01-03 09:00:00 Reversal of TAA0000002 COMPLETED 1,000.00 4,987.00',
+    'TAA0000004 2026-01-03 09:05:00 Customer Transfer of Funds Charge Reversal COMPLETED 13.00 5,000.00',
+  ].join('\n');
+  const r = P.mpesaStatementText(st);
+  assert.ok(!r.txs.some((t) => t.type === 'fee' && t.receipt === 'TAA0000004'), 'the refund is not a charge');
+  assert.equal(AN.analyse(r.txs, {}).txFees, 0);
+  // Charge given back without the payment being reversed: the payment stands, the charge does not
+  const st2 = st.split('\n').filter((l) => !l.includes('Reversal of')).join('\n');
+  const a2 = AN.analyse(P.mpesaStatementText(st2).txs, {});
+  assert.equal(a2.txFees, 0);
+  assert.equal(a2.totalOut, 1000);
 });
